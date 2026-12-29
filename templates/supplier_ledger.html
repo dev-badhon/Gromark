@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ supplier.name }} - Supplier Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'suppliers' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-6xl px-6 py-7">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <a href="{{ url_for('suppliers') }}" class="text-xs font-semibold text-emerald-700 hover:underline">&larr; Back to Suppliers</a>
+                    <div class="mt-1 flex flex-wrap items-center gap-3">
+                        <h1 class="text-2xl font-bold text-slate-900">{{ supplier.name }} — Account Ledger</h1>
+                        <button type="button" id="toggle-edit-supplier"
+                            class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                            Edit Supplier
+                        </button>
+                    </div>
+                    <p class="mt-0.5 text-sm text-slate-500">
+                        Phone: {{ supplier.phone or '—' }} &middot; Email: {{ supplier.email or '—' }}
+                        {% if supplier.address %} &middot; Address: {{ supplier.address }}{% endif %}
+                    </p>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-right shadow-sm">
+                    <div class="text-xs font-semibold uppercase text-slate-500">Current Payable Balance</div>
+                    <div class="text-xl font-extrabold {{ 'text-rose-700' if supplier.balance > 0.005 else 'text-emerald-700' }}">
+                        {% if supplier.balance > 0.005 %}৳{{ "%.2f"|format(supplier.balance) }} Due
+                        {% elif supplier.balance < -0.005 %}৳{{ "%.2f"|format(-supplier.balance) }} Credit
+                        {% else %}৳0.00 (Settled){% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error }}</div>
+            {% endif %}
+            {% if success %}
+            <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ success }}</div>
+            {% endif %}
+
+            <!-- Edit Supplier Details Panel -->
+            <div id="edit-supplier-panel" class="mb-6 hidden rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-sm">
+                <h2 class="mb-3 text-sm font-bold text-slate-900">Edit Supplier Details</h2>
+                <form action="{{ url_for('edit_supplier', supplier_id=supplier.id) }}" method="post" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <div>
+                        <label for="edit_sup_name" class="mb-1 block text-xs font-semibold uppercase text-slate-600">Name *</label>
+                        <input type="text" id="edit_sup_name" name="name" value="{{ supplier.name }}" required
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="edit_sup_phone" class="mb-1 block text-xs font-semibold uppercase text-slate-600">Phone (11 Digits) *</label>
+                        <input type="text" id="edit_sup_phone" name="phone" value="{{ supplier.phone or '' }}"
+                            placeholder="e.g. 01712345678" inputmode="numeric" minlength="11" maxlength="11" pattern="\d{11}" required title="Enter exactly 11 numeric digits"
+                            oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="edit_sup_email" class="mb-1 block text-xs font-semibold uppercase text-slate-600">Email</label>
+                        <input type="email" id="edit_sup_email" name="email" value="{{ supplier.email or '' }}"
+                            placeholder="Optional email"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="edit_sup_address" class="mb-1 block text-xs font-semibold uppercase text-slate-600">Address</label>
+                        <input type="text" id="edit_sup_address" name="address" value="{{ supplier.address or '' }}"
+                            placeholder="Optional address"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button type="submit" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Save Changes</button>
+                        <button type="button" id="cancel-edit-supplier" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h2 class="mb-3 text-sm font-bold text-slate-900">Record Payment to Supplier</h2>
+                {% if supplier.balance > 0.005 %}
+                <form action="{{ url_for('supplier_payment', supplier_id=supplier.id) }}" method="post" class="flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Amount (৳, max ৳{{ "%.2f"|format(supplier.balance) }})</label>
+                        <input type="number" name="amount" step="0.01" min="0.01" max="{{ '%.2f'|format(supplier.balance) }}" required class="w-44 rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Reference No.</label>
+                        <input type="text" name="reference_no" placeholder="e.g. CHQ-102" class="w-48 rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <button type="submit" class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900">Record Payment</button>
+                </form>
+                {% else %}
+                <p class="text-sm font-medium text-slate-500">Supplier balance is settled (৳0.00). Payments are disabled until a new due balance exists.</p>
+                {% endif %}
+            </div>
+
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                    <h2 class="text-sm font-bold text-slate-900">Ledger Entries</h2>
+                </div>
+                {% if ledger %}
+                <table class="w-full border-collapse text-left text-sm">
+                    <thead class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase text-slate-600">
+                        <tr>
+                            <th class="px-4 py-3">Date &amp; Time</th>
+                            <th class="px-4 py-3">Type</th>
+                            <th class="px-4 py-3">Ref No.</th>
+                            <th class="px-4 py-3">Description</th>
+                            <th class="px-4 py-3 text-right">Debit (-)</th>
+                            <th class="px-4 py-3 text-right">Credit (+)</th>
+                            <th class="px-4 py-3 text-right">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for entry in ledger %}
+                        <tr>
+                            <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{{ entry.created_at }}</td>
+                            <td class="px-4 py-3 font-semibold">{{ entry.entry_type }}</td>
+                            <td class="px-4 py-3 text-xs">{{ entry.reference_no or '—' }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ entry.description or '—' }}</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-emerald-700">{% if entry.debit_amount > 0 %}৳{{ "%.2f"|format(entry.debit_amount) }}{% else %}—{% endif %}</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-rose-700">{% if entry.credit_amount > 0 %}৳{{ "%.2f"|format(entry.credit_amount) }}{% else %}—{% endif %}</td>
+                            <td class="px-4 py-3 text-right font-bold tabular-nums">৳{{ "%.2f"|format(entry.balance_after) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="px-6 py-10 text-center text-sm text-slate-500">No ledger entries recorded for this supplier yet.</div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+    <script>
+        (() => {
+            const toggleBtn = document.getElementById("toggle-edit-supplier");
+            const cancelBtn = document.getElementById("cancel-edit-supplier");
+            const panel = document.getElementById("edit-supplier-panel");
+            if (toggleBtn && panel) {
+                toggleBtn.addEventListener("click", () => panel.classList.toggle("hidden"));
+            }
+            if (cancelBtn && panel) {
+                cancelBtn.addEventListener("click", () => panel.classList.add("hidden"));
+            }
+        })();
+    </script>
+</body>
+</html>

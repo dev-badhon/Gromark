@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - Gromark Inventory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'products' %}
+    {% include '_sidebar.html' %}
+
+    <!-- Main Product Inventory Management View -->
+    <main class="pl-60">
+        <div class="mx-auto max-w-7xl px-6 py-7">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Product Inventory</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Manage product batches, stock levels, active status, and
+                        item actions.</p>
+                </div>
+                <a href="{{ url_for('add_product') }}"
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Product
+                </a>
+            </div>
+
+            <form action="{{ url_for('products') }}" method="get" class="mb-5 flex flex-wrap items-center gap-2.5">
+                <div class="relative flex-1 min-w-[240px] max-w-md">
+                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                    </svg>
+                    <input type="text" id="product-search-input" name="q" value="{{ search_query }}"
+                        placeholder="Search by product name, category, or batch..." autocomplete="off"
+                        class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm focus:border-emerald-500 focus:outline-none">
+                </div>
+                <button type="submit"
+                    class="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900">
+                    Search
+                </button>
+                <a href="{{ url_for('products') }}" id="clear-search-btn"
+                    class="{% if not search_query %}hidden {% endif %}rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                    Clear
+                </a>
+            </form>
+
+            {% if error %}
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+                role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            {% if low_stock_products %}
+            <div class="mb-4 rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                role="alert">
+                <strong>Low Stock Alert:</strong>
+                {{ low_stock_products | length }} product(s) below minimum stock threshold:
+                {% for p in low_stock_products %}{{ p.product_name }} ({{ p.current_stock }}/{{ p.min_stock_threshold }}
+                {{ p.unit }}){% if not loop.last %}, {% endif %}{% endfor %}.
+            </div>
+            {% endif %}
+
+            {% if expiring_products %}
+            <div class="mb-4 rounded-xl border border-rose-200 border-l-4 border-l-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+                role="alert">
+                <strong>Expiry Warning:</strong>
+                {{ expiring_products | length }} product(s) with active sellable batches below expiry threshold:
+                {% for e in expiring_products -%}
+                {{ e.product_name }} — {{ e.affected_qty }} {{ e.unit }} across {{ e.affected_batch_count }} batch(es) [{{ e.batch_number }}] (
+                {%- if e.days_remaining < 0 -%} expired {{ -e.days_remaining }}d ago {%- elif e.days_remaining==0 -%}
+                    expires today {%- else -%} {{ e.days_remaining }}d left / alert &lt; {{ e.expiry_alert_days }}d {%-
+                    endif -%} ){% if not loop.last %}, {% endif %} {%- endfor %}. </div>
+                    {% endif %}
+
+                    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        {% if products %}
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse text-left text-sm">
+                                <thead
+                                    class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                    <tr>
+                                        <th class="px-4 py-3">Product Name</th>
+                                        <th class="px-4 py-3">Batches</th>
+                                        <th class="px-4 py-3">Category</th>
+                                        <th class="px-4 py-3 text-right">Avg Purchase Price</th>
+                                        <th class="px-4 py-3 text-right">Selling Price</th>
+                                        <th class="px-4 py-3 text-right">Total Stock</th>
+                                        <th class="px-4 py-3 text-right">Min Stock</th>
+                                        <th class="px-4 py-3">Unit</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for product in products %}
+                                    <tr
+                                        class="product-row {% if product.total_stock < product.min_stock_threshold %}bg-amber-50/40{% endif %} hover:bg-slate-50/70"
+                                        data-search="{{ product.search_blob }}">
+                                        <td class="px-4 py-3 font-semibold text-slate-900">
+                                            <a href="{{ url_for('product_ledger', product_id=product.representative_id) }}" class="hover:text-emerald-700 hover:underline">
+                                                {{ product.product_name }}
+                                            </a>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <span class="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                                {{ product.batch_count }} {{ 'batch' if product.batch_count == 1 else 'batches' }}
+                                            </span>
+                                            {% if product.has_expiry_alert %}
+                                            <span class="ml-1 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Expiry Alert</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <span
+                                                class="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{
+                                                product.category }}</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right tabular-nums">৳{{
+                                            "%.2f"|format(product.avg_purchase_price) }}</td>
+                                        <td class="px-4 py-3 text-right font-medium tabular-nums">৳{{
+                                            "%.2f"|format(product.selling_price) }}</td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                            <span class="font-bold">{{ product.total_stock }}</span>
+                                            {% if product.total_stock == 0 and product.min_stock_threshold > 0 %}
+                                            <span
+                                                class="ml-1 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Out
+                                                of Stock</span>
+                                            {% elif product.total_stock < product.min_stock_threshold %} <span
+                                                class="ml-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                                Low Stock</span>
+                                                {% else %}
+                                                <span
+                                                    class="ml-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">In
+                                                    Stock</span>
+                                                {% endif %}
+                                        </td>
+                                        <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{
+                                            product.min_stock_threshold }}</td>
+                                        <td class="px-4 py-3 text-slate-600">{{ product.unit }}</td>
+                                        <td class="px-4 py-3">
+                                            {% if product.is_active %}
+                                            <span
+                                                class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Active</span>
+                                            {% else %}
+                                            <span
+                                                class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-4 py-3 text-right align-middle">
+                                            <a href="{{ url_for('product_ledger', product_id=product.representative_id) }}"
+                                                class="inline-flex shrink-0 whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                                                Batches &amp; Ledger
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr id="no-search-results" class="hidden">
+                                        <td colspan="10" class="px-6 py-10 text-center text-sm text-slate-500">
+                                            No products match your search.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="px-6 py-12 text-center text-sm text-slate-500">
+                            {% if search_query %}
+                            No products match "{{ search_query }}".
+                            {% else %}
+                            No products found in inventory.
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+            </div>
+    </main>
+
+    <script>
+        (() => {
+            const searchInput = document.getElementById("product-search-input");
+            const clearBtn = document.getElementById("clear-search-btn");
+            const rows = Array.from(document.querySelectorAll("tr.product-row"));
+            const emptyRow = document.getElementById("no-search-results");
+            const hasServerQuery = {{ 'true' if search_query else 'false' }};
+
+            function filterProducts() {
+                if (!searchInput) return;
+                const q = searchInput.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                rows.forEach((row) => {
+                    const haystack = row.dataset.search || "";
+                    const matches = !q || haystack.includes(q);
+                    row.classList.toggle("hidden", !matches);
+                    if (matches) visibleCount += 1;
+                });
+
+                if (emptyRow) {
+                    emptyRow.classList.toggle("hidden", visibleCount > 0 || rows.length === 0);
+                }
+                if (clearBtn && !hasServerQuery) {
+                    clearBtn.classList.toggle("hidden", q.length === 0);
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener("input", filterProducts);
+            }
+            if (clearBtn && !hasServerQuery) {
+                clearBtn.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    searchInput.value = "";
+                    filterProducts();
+                    searchInput.focus();
+                });
+            }
+
+            document.querySelectorAll("form.delete-form").forEach((delForm) => {
+                delForm.addEventListener("submit", (e) => {
+                    const name = delForm.dataset.productName || "this product";
+                    const batch = delForm.dataset.batchNumber;
+                    const label = batch ? `${name} (Batch: ${batch})` : name;
+                    if (!window.confirm(`Are you sure you want to delete ${label}? This action cannot be undone.`)) {
+                        e.preventDefault();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

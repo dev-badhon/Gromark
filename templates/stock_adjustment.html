@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Adjustment - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'stock_adjustment' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-6xl px-6 py-7">
+            <!-- Header -->
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Stock Adjustment</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Adjust inventory quantities for damaged, expired, lost, or
+                        corrected stock with an audit trail.</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <a href="{{ url_for('products') }}"
+                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                        All Products
+                    </a>
+                    <a href="{{ url_for('inventory_stock') }}"
+                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                        Stock Monitor
+                    </a>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+                role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div id="adjustment-toast" role="status" aria-live="polite"
+                class="mb-5 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                <div class="flex items-center gap-2.5">
+                    <svg class="h-5 w-5 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{{ success }}</span>
+                </div>
+                <button type="button" onclick="document.getElementById('adjustment-toast')?.remove()"
+                    class="text-emerald-700 hover:text-emerald-900">&times;</button>
+            </div>
+            {% endif %}
+
+            <!-- Stock Adjustment Form -->
+            <div class="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-base font-bold text-slate-900">Record Stock Adjustment</h2>
+                <form id="stock-adjustment-form" action="{{ url_for('stock_adjustment') }}" method="post"
+                    class="space-y-4">
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div class="relative">
+                            <label for="product_search"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                Product / Batch
+                            </label>
+                            <input type="text" id="product_search" name="product_search"
+                                value="{{ form_data.get('product_search', '') }}"
+                                placeholder="Type product name, batch, or category..." autocomplete="off" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                            <input type="hidden" id="product_id" name="product_id" data-persist="true"
+                                value="{{ form_data.get('product_id', '') }}">
+                            <ul id="product_autocomplete_list"
+                                class="absolute left-0 right-0 z-40 mt-1 hidden max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg text-sm">
+                            </ul>
+                            <p id="selected-stock-hint" class="mt-1 text-xs text-slate-500"></p>
+                        </div>
+
+                        <div>
+                            <label for="adjustment_type"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                Adjustment Type
+                            </label>
+                            <select id="adjustment_type" name="adjustment_type" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                                <option value="deduct" {% if form_data.get('adjustment_type', 'deduct' )=='deduct'
+                                    %}selected{% endif %}>Deduct Stock (-)</option>
+                                <option value="add" {% if form_data.get('adjustment_type')=='add' %}selected{% endif %}>
+                                    Add Stock (+)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="quantity"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                Quantity to Adjust (Whole Numbers Only)
+                            </label>
+                            <input type="number" id="quantity" name="quantity" step="1" min="1" inputmode="numeric"
+                                pattern="[0-9]+" value="{{ form_data.get('quantity', '') }}" placeholder="e.g. 2"
+                                required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label for="reason"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                Reason
+                            </label>
+                            <select id="reason" name="reason" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                                <option value="" disabled {% if not form_data.get('reason') %}selected{% endif %}>Select
+                                    reason...</option>
+                                {% for r in reasons %}
+                                <option value="{{ r }}" {% if form_data.get('reason')==r %}selected{% endif %}>{{ r }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="notes"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            Notes (Optional)
+                        </label>
+                        <input type="text" id="notes" name="notes" value="{{ form_data.get('notes', '') }}"
+                            placeholder="Additional audit details (e.g. broken bottles during restocking)..."
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="submit"
+                            class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                            Submit Adjustment
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Audit Log Filter Controls -->
+            <div class="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <form id="audit-filter-form" action="{{ url_for('stock_adjustment') }}" method="get"
+                    class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <div>
+                        <label for="filter_start_date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            From Date
+                        </label>
+                        <input type="date" id="filter_start_date" name="start_date" value="{{ start_date }}"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="filter_end_date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            To Date
+                        </label>
+                        <input type="date" id="filter_end_date" name="end_date" value="{{ end_date }}"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="filter_q" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            Product Name
+                        </label>
+                        <input type="text" id="filter_q" name="q" value="{{ product_filter }}"
+                            placeholder="Search product or batch..." autocomplete="off"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="filter_reason" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            Adjustment Reason
+                        </label>
+                        <select id="filter_reason" name="reason"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                            <option value="">All Reasons</option>
+                            {% for r in reasons %}
+                            <option value="{{ r }}" {% if reason_filter == r %}selected{% endif %}>{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button type="submit"
+                            class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-900">
+                            Filter
+                        </button>
+                        <a href="{{ url_for('stock_adjustment') }}" id="clear-audit-filter"
+                            class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                            Clear
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Audit Log Table -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                    <h2 class="text-sm font-bold text-slate-900">Adjustment Audit Log</h2>
+                </div>
+                {% if adjustments %}
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead
+                            class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            <tr>
+                                <th class="px-4 py-3">ID</th>
+                                <th class="px-4 py-3">Timestamp</th>
+                                <th class="px-4 py-3">Product &amp; Batch</th>
+                                <th class="px-4 py-3">Adjustment</th>
+                                <th class="px-4 py-3 text-right">Stock Change</th>
+                                <th class="px-4 py-3">Reason</th>
+                                <th class="px-4 py-3">Notes</th>
+                                <th class="px-4 py-3">Adjusted By</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for adj in adjustments %}
+                            <tr class="audit-row hover:bg-slate-50/70"
+                                data-date="{{ adj.adjusted_at[:10] }}"
+                                data-product="{{ (adj.product_name ~ ' ' ~ (adj.batch_number or '')) | lower }}"
+                                data-reason="{{ adj.reason }}">
+                                <td class="px-4 py-3 text-slate-500">#{{ adj.id }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">{{ adj.adjusted_at }}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-slate-900">{{ adj.product_name }}</div>
+                                    <div class="text-xs text-slate-500">Batch: {{ adj.batch_number or '—' }}</div>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    {% if adj.adjustment_type == 'deduct' %}
+                                    <span
+                                        class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">-{{
+                                        adj.quantity_adjusted }}</span>
+                                    {% else %}
+                                    <span
+                                        class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">+{{
+                                        adj.quantity_adjusted }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-xs">
+                                    <span class="text-slate-500">{{ adj.previous_stock }}</span>
+                                    <span class="mx-1 text-slate-400">&rarr;</span>
+                                    <span class="font-bold text-slate-900">{{ adj.new_stock }}</span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span
+                                        class="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 border border-amber-200">{{
+                                        adj.reason }}</span>
+                                </td>
+                                <td class="px-4 py-3 text-xs text-slate-600">{{ adj.notes or '—' }}</td>
+                                <td class="px-4 py-3 text-xs font-medium text-slate-700">{{ adj.adjusted_by }}</td>
+                            </tr>
+                            {% endfor %}
+                            <tr id="no-audit-results" class="hidden">
+                                <td colspan="8" class="px-6 py-10 text-center text-sm text-slate-500">
+                                    No stock adjustments match the selected filters.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="px-6 py-10 text-center text-sm text-slate-500">
+                    No stock adjustments logged yet.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            const products = {{ products_json | tojson
+        }};
+        const formEl = document.getElementById("stock-adjustment-form");
+        const searchInput = document.getElementById("product_search");
+        const hiddenIdInput = document.getElementById("product_id");
+        const listEl = document.getElementById("product_autocomplete_list");
+        const hintEl = document.getElementById("selected-stock-hint");
+        const qtyEl = document.getElementById("quantity");
+
+        function formatLabel(p) {
+            const batch = p.batch_number || "No Batch";
+            return `${p.product_name} [${batch}] — Current: ${p.current_stock} ${p.unit}`;
+        }
+
+        function setHint(product) {
+            if (!hintEl) return;
+            hintEl.textContent = product
+                ? `Available stock: ${product.current_stock} ${product.unit}`
+                : "";
+        }
+
+        function renderList(query) {
+            if (!listEl) return;
+            const q = (query || "").trim().toLowerCase();
+            const matches = products.filter((p) => {
+                if (!q) return true;
+                const hay = `${p.product_name} ${p.batch_number || ""} ${p.category || ""}`.toLowerCase();
+                return hay.includes(q);
+            });
+
+            listEl.innerHTML = "";
+            if (matches.length === 0) {
+                const emptyLi = document.createElement("li");
+                emptyLi.className = "px-3.5 py-2 text-slate-400";
+                emptyLi.textContent = "No matching product batches";
+                listEl.appendChild(emptyLi);
+                listEl.classList.remove("hidden");
+                return;
+            }
+
+            matches.slice(0, 30).forEach((p) => {
+                const li = document.createElement("li");
+                li.className = "cursor-pointer px-3.5 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2";
+                const left = document.createElement("span");
+                left.className = "font-medium text-slate-800";
+                left.textContent = `${p.product_name} [${p.batch_number || "No Batch"}]`;
+                const right = document.createElement("span");
+                right.className = "text-xs text-slate-500 shrink-0";
+                right.textContent = `${p.current_stock} ${p.unit}`;
+                li.appendChild(left);
+                li.appendChild(right);
+                li.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    hiddenIdInput.value = String(p.id);
+                    searchInput.value = formatLabel(p);
+                    setHint(p);
+                    listEl.classList.add("hidden");
+                });
+                listEl.appendChild(li);
+            });
+            listEl.classList.remove("hidden");
+        }
+
+        if (searchInput && hiddenIdInput) {
+            const preselected = products.find((p) => String(p.id) === String(hiddenIdInput.value));
+            if (preselected) {
+                searchInput.value = formatLabel(preselected);
+                setHint(preselected);
+            }
+
+            searchInput.addEventListener("focus", () => renderList(searchInput.value));
+            searchInput.addEventListener("input", () => {
+                hiddenIdInput.value = "";
+                setHint(null);
+                renderList(searchInput.value);
+            });
+            document.addEventListener("click", (e) => {
+                if (!searchInput.contains(e.target) && !listEl.contains(e.target)) {
+                    listEl.classList.add("hidden");
+                }
+            });
+        }
+
+        if (qtyEl) {
+            qtyEl.addEventListener("keydown", (e) => {
+                if ([".", ",", "e", "E", "-", "+"].includes(e.key)) {
+                    e.preventDefault();
+                }
+            });
+            qtyEl.addEventListener("input", () => {
+                qtyEl.value = qtyEl.value.replace(/[^0-9]/g, "");
+            });
+        }
+
+        if (formEl) {
+            formEl.addEventListener("submit", (e) => {
+                if (!hiddenIdInput.value) {
+                    e.preventDefault();
+                    searchInput.focus();
+                    renderList(searchInput.value);
+                });
+                document.addEventListener("click", (e) => {
+                    if (!searchInput.contains(e.target) && !listEl.contains(e.target)) {
+                        listEl.classList.add("hidden");
+                    }
+                });
+            }
+
+            if (qtyEl) {
+                qtyEl.addEventListener("keydown", (e) => {
+                    if ([".", ",", "e", "E", "-", "+"].includes(e.key)) {
+                        e.preventDefault();
+                    }
+                });
+                qtyEl.addEventListener("input", () => {
+                    qtyEl.value = qtyEl.value.replace(/[^0-9]/g, "");
+                });
+            }
+
+            if (formEl) {
+                formEl.addEventListener("submit", (e) => {
+                    if (!hiddenIdInput.value) {
+                        e.preventDefault();
+                        searchInput.focus();
+                        renderList(searchInput.value);
+                    }
+                });
+            }
+
+            // Live + server-synced filtering for Adjustment Audit Log
+            const filterStartEl = document.getElementById("filter_start_date");
+            const filterEndEl = document.getElementById("filter_end_date");
+            const filterQEl = document.getElementById("filter_q");
+            const filterReasonEl = document.getElementById("filter_reason");
+            const auditRows = Array.from(document.querySelectorAll("tr.audit-row"));
+            const noAuditRow = document.getElementById("no-audit-results");
+
+            function filterAuditLog() {
+                if (auditRows.length === 0) return;
+                const start = filterStartEl ? filterStartEl.value : "";
+                const end = filterEndEl ? filterEndEl.value : "";
+                const q = filterQEl ? filterQEl.value.trim().toLowerCase() : "";
+                const reason = filterReasonEl ? filterReasonEl.value : "";
+                let visible = 0;
+
+                auditRows.forEach((row) => {
+                    const rowDate = row.dataset.date || "";
+                    const rowProd = row.dataset.product || "";
+                    const rowReason = row.dataset.reason || "";
+                    const matchStart = !start || rowDate >= start;
+                    const matchEnd = !end || rowDate <= end;
+                    const matchQ = !q || rowProd.includes(q);
+                    const matchReason = !reason || rowReason === reason;
+                    const show = matchStart && matchEnd && matchQ && matchReason;
+                    row.classList.toggle("hidden", !show);
+                    if (show) visible += 1;
+                });
+
+                if (noAuditRow) {
+                    noAuditRow.classList.toggle("hidden", visible > 0);
+                }
+            }
+
+            [filterStartEl, filterEndEl, filterReasonEl].forEach((el) => {
+                if (el) el.addEventListener("change", filterAuditLog);
+            });
+            if (filterQEl) {
+                filterQEl.addEventListener("input", filterAuditLog);
+            }
+        })();
+    </script>
+</body>
+
+</html>

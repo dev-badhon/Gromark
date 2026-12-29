@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales History - Grocery Store Inventory</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #f6f8fa;
+            color: #1f2937;
+            margin: 0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1024px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem 2rem;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: #111827;
+        }
+
+        .btn-back {
+            padding: 0.5rem 0.95rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-back:hover {
+            background-color: #d1d5db;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .btn-export {
+            padding: 0.5rem 0.85rem;
+            background-color: #059669;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .btn-export:hover {
+            background-color: #047857;
+        }
+
+        .summary {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .summary-card {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 0.75rem 1.1rem;
+            flex: 1;
+        }
+
+        .summary-label {
+            font-size: 0.8rem;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .summary-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #111827;
+            margin-top: 0.2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 0.75rem 0.85rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        tr:hover td {
+            background-color: #f9fafb;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .item-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .item-list li {
+            margin-bottom: 0.2rem;
+            font-size: 0.9rem;
+        }
+
+        .item-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        .btn-receipt {
+            display: inline-block;
+            padding: 0.35rem 0.7rem;
+            background-color: #2563eb;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .btn-receipt:hover {
+            background-color: #1d4ed8;
+        }
+
+        .receipt-actions {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+
+        .btn-return {
+            padding: 0.35rem 0.7rem;
+            background-color: #ef4444;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-return:hover {
+            background-color: #dc2626;
+        }
+
+        .badge-returned {
+            display: inline-block;
+            padding: 0.25rem 0.55rem;
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .error {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .empty {
+            color: #6b7280;
+            padding: 1.5rem 0;
+        }
+
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .filter-bar input[type="search"] {
+            flex: 1;
+            min-width: 220px;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .filter-bar input[type="date"] {
+            padding: 0.48rem 0.65rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .btn-filter {
+            padding: 0.52rem 1rem;
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-filter:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn-clear {
+            padding: 0.52rem 0.9rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-clear:hover {
+            background-color: #d1d5db;
+        }
+
+        .autocomplete {
+            position: relative;
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .autocomplete input[type="search"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 20;
+            list-style: none;
+            margin: 0;
+            padding: 0.25rem 0;
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .autocomplete-item {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .autocomplete-item:hover,
+        .autocomplete-item.active {
+            background-color: #eff6ff;
+        }
+
+        .autocomplete-meta {
+            color: #6b7280;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .autocomplete-empty {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.88rem;
+            color: #9ca3af;
+        }
+
+        .status-pill {
+            display: inline-block;
+            margin-left: 0.4rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .status-in {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .status-out {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+    </style>
+</head>
+
+<body class="gm-with-sidebar">
+    {% set active_nav = 'sales' %}
+    {% include '_sidebar.html' %}
+    <div class="container">
+        <div class="page-header">
+            <h1>Sales History</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('export_sales_history', fmt='csv', q=search_query, date=filter_date, batch_id=filter_batch_id or '') }}"
+                    class="btn-export">Export CSV</a>
+                <a href="{{ url_for('export_sales_history', fmt='xlsx', q=search_query, date=filter_date, batch_id=filter_batch_id or '') }}"
+                    class="btn-export">Export Excel</a>
+                <a href="{{ url_for('index') }}" class="btn-back">Back to Inventory</a>
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{{ url_for('sales_history') }}" method="get" id="sales-filter-form" class="filter-bar">
+            <input type="hidden" id="sales_batch_id" name="batch_id" value="{{ filter_batch_id or '' }}">
+            <div class="autocomplete">
+                <input type="search" id="sales_search_input" name="q" value="{{ search_query }}"
+                    placeholder="Search by product, batch, invoice #, customer name, or phone..." aria-label="Search sales"
+                    autocomplete="off">
+                <ul id="sales_autocomplete_list" class="autocomplete-list" hidden></ul>
+            </div>
+            <input type="date" name="date" value="{{ filter_date }}" aria-label="Filter by date">
+            <button type="submit" class="btn-filter">Filter</button>
+            {% if search_query or filter_date or filter_batch_id %}
+            <a href="{{ url_for('sales_history') }}" class="btn-clear">Clear</a>
+            {% endif %}
+        </form>
+
+        <div class="summary">
+            <div class="summary-card">
+                <div class="summary-label">Total Transactions</div>
+                <div class="summary-value">{{ transactions | length }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Total Revenue</div>
+                <div class="summary-value">৳{{ "%.2f"|format(total_revenue) }}</div>
+            </div>
+        </div>
+
+        {% if transactions %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Transaction</th>
+                    <th>Date</th>
+                    <th>Items Sold</th>
+                    <th class="num">Total Amount</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>
+                        {% if tx.invoice_id %}
+                        Invoice #{{ tx.invoice_id }}
+                        {% else %}
+                        Sale #{{ tx.sale_id }}
+                        {% endif %}
+                        {% if tx.customer_name %}
+                        <div style="font-size: 0.78rem; color: #6b7280; margin-top: 0.15rem;">
+                            {{ tx.customer_name }}{% if tx.customer_phone %} ({{ tx.customer_phone }}){% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>{{ tx.date }}</td>
+                    <td>
+                        <ul class="item-list">
+                            {% for item in tx.line_items %}
+                            <li>
+                                {{ item.product_name }}{% if item.batch_number %}
+                                <code>[{{ item.batch_number }}]</code>{% endif %} — {{ item.quantity_sold }} {{
+                                item.unit }} × ৳{{ "%.2f"|format(item.unit_price) }}
+                                {% if item.returned_qty > 0 %}
+                                {% if item.net_quantity <= 0 %} <span class="badge-returned">Returned ({{
+                                    item.returned_qty }} {{ item.unit }})</span>
+                                    {% else %}
+                                    <span class="badge-returned"
+                                        style="background-color: #fef3c7; color: #92400e;">Returned {{ item.returned_qty
+                                        }} {{ item.unit }} · Net: {{ item.net_quantity }} {{ item.unit }}</span>
+                                    {% endif %}
+                                    {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </td>
+                    <td class="num"><strong>৳{{ "%.2f"|format(tx.total_amount) }}</strong></td>
+                    <td>
+                        {% if tx.invoice_id %}
+                        <div class="receipt-actions">
+                            <a href="{{ url_for('view_invoice', invoice_id=tx.invoice_id) }}"
+                                class="btn-receipt">View</a>
+                            {% if tx.is_returned %}
+                            <span class="badge-returned">Returned</span>
+                            {% else %}
+                            {% if tx.has_partial_return %}
+                            <span class="badge-returned"
+                                style="background-color: #fef3c7; color: #92400e;">Partial</span>
+                            {% endif %}
+                            <a href="{{ url_for('return_invoice', invoice_id=tx.invoice_id) }}" class="btn-return"
+                                style="text-decoration: none; display: inline-block;">Return</a>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No past transactions found.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        (() => {
+            const products = {{ all_products_json | tojson
+        }};
+        const txSuggestions = {{ tx_suggestions | tojson }};
+        const customerSuggestions = {{ customer_suggestions | tojson }};
+        const suggestions = [
+            ...txSuggestions.map((tx) => ({
+                value: tx.label,
+                label: tx.label,
+                meta: tx.meta,
+                searchText: tx.label.toLowerCase(),
+            })),
+            ...customerSuggestions,
+            ...products.map((p) => {
+                const inStock = Number(p.current_stock) > 0;
+                return {
+                    value: p.product_name,
+                    label: p.product_name,
+                    meta: `${p.category} · ${p.current_stock} ${p.unit}`,
+                    statusText: inStock ? "In Stock" : "Out of Stock",
+                    inStock,
+                    searchText: `${p.product_name} ${p.category}`.toLowerCase(),
+                };
+            }),
+        ];
+        const form = document.getElementById("sales-filter-form");
+        const searchInput = document.getElementById("sales_search_input");
+        const batchIdInput = document.getElementById("sales_batch_id");
+        const listEl = document.getElementById("sales_autocomplete_list");
+
+        let activeIndex = -1;
+        let currentMatches = [];
+
+        function closeList() {
+            listEl.hidden = true;
+            listEl.innerHTML = "";
+            activeIndex = -1;
+        }
+
+        function selectSuggestion(item) {
+            searchInput.value = item.value;
+            if (batchIdInput) {
+                batchIdInput.value = item.batchId ? String(item.batchId) : "";
+            }
+            closeList();
+            form.submit();
+        }
+
+        function renderList(query) {
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                closeList();
+                return;
+            }
+            currentMatches = suggestions.filter((s) => s.searchText.includes(q));
+
+            listEl.innerHTML = "";
+            activeIndex = -1;
+
+            if (currentMatches.length === 0) {
+                const emptyEl = document.createElement("li");
+                emptyEl.className = "autocomplete-empty";
+                emptyEl.textContent = "No matching products or invoices";
+                listEl.appendChild(emptyEl);
+                listEl.hidden = false;
+                return;
+            }
+
+            currentMatches.forEach((item) => {
+                const li = document.createElement("li");
+                li.className = "autocomplete-item";
+
+                const nameSpan = document.createElement("span");
+                nameSpan.textContent = item.label;
+                if (item.statusText) {
+                    const statusBadge = document.createElement("span");
+                    statusBadge.className = "status-pill " + (item.inStock ? "status-in" : "status-out");
+                    statusBadge.textContent = item.statusText;
+                    nameSpan.appendChild(statusBadge);
+                }
+
+                const metaSpan = document.createElement("span");
+                metaSpan.className = "autocomplete-meta";
+                metaSpan.textContent = item.meta;
+
+                li.appendChild(nameSpan);
+                li.appendChild(metaSpan);
+
+                li.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    selectSuggestion(item);
+                });
+                listEl.appendChild(li);
+            });
+
+            listEl.hidden = false;
+        }
+
+        function updateActiveItem() {
+            const items = listEl.querySelectorAll(".autocomplete-item");
+            items.forEach((el, idx) => {
+                el.classList.toggle("active", idx === activeIndex);
+            });
+            if (activeIndex >= 0 && items[activeIndex]) {
+                items[activeIndex].scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        searchInput.addEventListener("input", (e) => {
+            if (batchIdInput) {
+                batchIdInput.value = "";
+            }
+            if (!e.isTrusted || !searchInput.value.trim()) {
+                closeList();
+                return;
+            }
+            renderList(searchInput.value);
+        });
+
+        searchInput.addEventListener("keydown", (e) => {
+            if (listEl.hidden || currentMatches.length === 0) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                activeIndex = (activeIndex + 1) % currentMatches.length;
+                updateActiveItem();
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+                updateActiveItem();
+            } else if (e.key === "Enter" && activeIndex >= 0) {
+                e.preventDefault();
+                selectSuggestion(currentMatches[activeIndex]);
+            } else if (e.key === "Escape") {
+                closeList();
+            }
+        });
+
+        searchInput.addEventListener("blur", () => {
+            closeList();
+        });
+        }) ();
+    </script>
+</body>
+
+</html>

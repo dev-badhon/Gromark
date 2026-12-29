@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gromark - Grocery Store Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body class="relative min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50/70 to-sky-50 text-slate-800 antialiased">
+    <!-- Blurred Grocery Store Products Backdrop -->
+    <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <img src="{{ url_for('static', filename='images/store-bg.jpg') }}" alt=""
+            class="h-full w-full scale-105 object-cover opacity-60 blur-md">
+        <div class="absolute inset-0 bg-gradient-to-br from-emerald-50/55 via-white/35 to-sky-50/55"></div>
+    </div>
+
+    <!-- Ambient Glassmorphism Orbs -->
+    <div class="pointer-events-none fixed -left-24 -top-24 z-0 h-96 w-96 rounded-full bg-emerald-300/30 blur-3xl"></div>
+    <div class="pointer-events-none fixed right-10 top-20 z-0 h-80 w-80 rounded-full bg-sky-300/25 blur-3xl"></div>
+
+    <!-- Fixed Left Sidebar -->
+    {% set active_nav = 'dashboard' %}
+    {% include '_sidebar.html' %}
+
+    <!-- Main Workspace -->
+    <div class="relative z-10 pl-60">
+        <!-- Top Bar -->
+        <header class="flex flex-wrap items-center justify-between gap-4 border-b border-white/70 bg-white/45 px-7 py-3.5 backdrop-blur-xl">
+            <form action="{{ url_for('dashboard') }}" method="get" id="dashboard-filter-form" class="flex flex-wrap items-center gap-2.5">
+                <div class="relative w-64 sm:w-80">
+                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <input type="search" id="dashboard-search" name="q" value="{{ search_query }}" placeholder="Search products..." aria-label="Global product search" autocomplete="off"
+                        class="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-700 placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none">
+                    <ul id="dashboard_autocomplete_list" class="hidden absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg"></ul>
+                </div>
+
+                <select id="filter-period" name="period" aria-label="Filter report period"
+                    class="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none">
+                    <option value="all" {% if period=='all' %}selected{% endif %}>All Time</option>
+                    <option value="day" {% if period=='day' %}selected{% endif %}>By Day</option>
+                    <option value="month" {% if period=='month' %}selected{% endif %}>By Month</option>
+                </select>
+                <input type="date" id="filter-day" name="day" value="{{ selected_day }}"
+                    class="{% if period != 'day' %}hidden {% endif %}rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none">
+                <input type="month" id="filter-month" name="month" value="{{ selected_month }}"
+                    class="{% if period != 'month' %}hidden {% endif %}rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none">
+                <button type="submit" class="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700">Apply</button>
+                {% if search_query or period != 'all' %}
+                <a href="{{ url_for('dashboard') }}" class="rounded-full bg-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-300">Clear</a>
+                {% endif %}
+            </form>
+
+            <div class="flex items-center gap-4">
+                <a href="{{ url_for('index') }}" title="Stock & Expiry Alerts" class="relative rounded-full p-2 text-slate-600 hover:bg-emerald-50">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    {% set total_alerts = summary.low_stock_count + expiring_count %}
+                    {% if total_alerts > 0 %}
+                    <span class="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ total_alerts }}</span>
+                    {% endif %}
+                </a>
+
+                <div class="flex items-center gap-2.5">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 text-sm font-bold text-white">
+                        {{ session.get('username', 'A')[0] | upper }}
+                    </div>
+                    <div class="hidden sm:block leading-tight">
+                        <div class="text-xs font-bold text-slate-800">{{ session.get('username', 'Admin') }}</div>
+                        <div class="text-[11px] text-slate-500">{{ session.get('role', 'admin') | capitalize }}</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="px-7 py-6">
+            <!-- Dashboard Title Row -->
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <svg class="h-6 w-6 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
+                    </div>
+                    <p class="mt-0.5 text-xs text-slate-500">Welcome back, {{ session.get('username', 'Admin') }}! Here's what's happening in your store today.</p>
+                </div>
+
+                <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+                    <svg class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <span>{{ display_date }} ({{ display_weekday }})</span>
+                </div>
+            </div>
+
+            <!-- 2-Column Dashboard Grid -->
+            <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                <!-- Left 9 Columns -->
+                <div class="space-y-5 xl:col-span-9">
+                    <!-- 4 Metric Cards -->
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <!-- Total Sales -->
+                        <div class="relative overflow-hidden rounded-2xl border border-white/80 bg-emerald-50/55 p-4 shadow-[0_8px_24px_rgba(16,185,129,0.08)] backdrop-blur-lg">
+                            <div class="flex items-start justify-between">
+                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.5 6h13"/></svg>
+                                </div>
+                                <span class="text-xs font-semibold text-emerald-700">Margin {{ summary.profit_margin }}%</span>
+                            </div>
+                            <div class="mt-3 text-xs font-medium text-slate-500">Total Sales</div>
+                            <div class="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">৳{{ "%.2f"|format(summary.total_revenue) }}</div>
+                            <div class="mt-1 text-[11px] font-semibold text-emerald-600">Profit: ৳{{ "%.2f"|format(summary.net_profit) }}</div>
+                        </div>
+
+                        <!-- Total Products -->
+                        <div class="relative overflow-hidden rounded-2xl border border-white/80 bg-sky-50/55 p-4 shadow-[0_8px_24px_rgba(14,165,233,0.08)] backdrop-blur-lg">
+                            <div class="flex items-start justify-between">
+                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+                                </div>
+                                <span class="text-xs font-semibold text-sky-700">{{ summary.total_units_sold }} sold</span>
+                            </div>
+                            <div class="mt-3 text-xs font-medium text-slate-500">Total Products</div>
+                            <div class="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">{{ summary.total_products }}</div>
+                            <div class="mt-1 text-[11px] font-semibold text-sky-600">{{ summary.total_stock_units }} units in stock</div>
+                        </div>
+
+                        <!-- Total Customers -->
+                        <a href="{{ url_for('customers') }}" class="block relative overflow-hidden rounded-2xl border border-white/80 bg-orange-50/55 p-4 shadow-[0_8px_24px_rgba(249,115,22,0.08)] backdrop-blur-lg transition hover:border-orange-200 hover:bg-orange-50/80">
+                            <div class="flex items-start justify-between">
+                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg>
+                                </div>
+                                <span class="text-xs font-semibold text-orange-600">View &rarr;</span>
+                            </div>
+                            <div class="mt-3 text-xs font-medium text-slate-600">Total Customers</div>
+                            <div class="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">{{ total_customers }}</div>
+                            <div class="mt-1 text-[11px] font-semibold text-orange-700">Manage customers &amp; balances</div>
+                        </a>
+
+                        <!-- Low Stock Items -->
+                        <div class="relative overflow-hidden rounded-2xl border border-white/80 bg-purple-50/55 p-4 shadow-[0_8px_24px_rgba(168,85,247,0.08)] backdrop-blur-lg">
+                            <div class="flex items-start justify-between">
+                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-purple-600">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                                </div>
+                                <span class="text-xs font-semibold text-rose-600">{{ summary.out_of_stock_count }} out</span>
+                            </div>
+                            <div class="mt-3 text-xs font-medium text-slate-500">Low Stock Items</div>
+                            <div class="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">{{ summary.low_stock_count }}</div>
+                            <div class="mt-1 text-[11px] font-semibold text-purple-600">COGS: ৳{{ "%.2f"|format(summary.total_cogs) }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                        <!-- Sales Overview -->
+                        <div class="rounded-2xl border border-white/80 bg-white/60 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl lg:col-span-7">
+                            <div class="mb-3 flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                                    <h2 class="text-sm font-bold text-slate-900">Sales Overview</h2>
+                                </div>
+                                <span class="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-white">৳{{ "%.2f"|format(summary.total_revenue) }}</span>
+                            </div>
+                            <div class="h-52">
+                                <canvas id="salesOverviewChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Popular Categories -->
+                        <div class="rounded-2xl border border-white/80 bg-white/60 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl lg:col-span-5">
+                            <div class="mb-3 flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
+                                <h2 class="text-sm font-bold text-slate-900">Popular Categories</h2>
+                            </div>
+                            <div class="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
+                                <div class="relative mx-auto h-40 w-40">
+                                    <canvas id="categoriesChart"></canvas>
+                                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                                        <span class="text-lg font-extrabold text-slate-900">
+                                            {% if category_breakdown %}{{ category_breakdown[0].pct }}%{% else %}0%{% endif %}
+                                        </span>
+                                        <span class="max-w-[70px] truncate text-[10px] font-medium text-slate-500">
+                                            {% if category_breakdown %}{{ category_breakdown[0].category }}{% else %}No data{% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                                <ul class="space-y-1.5 text-xs">
+                                    {% set cat_colors = ['bg-emerald-500', 'bg-amber-400', 'bg-sky-500', 'bg-purple-500', 'bg-slate-400'] %}
+                                    {% for c in category_breakdown %}
+                                    <li class="flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-1.5 truncate text-slate-700">
+                                            <span class="h-2 w-2 rounded-full {{ cat_colors[loop.index0 % 5] }}"></span>
+                                            {{ c.category }}
+                                        </span>
+                                        <span class="font-semibold tabular-nums text-slate-800">{{ c.pct }}%</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Recent Transactions & Top Selling / Profit Breakdown -->
+                    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                        <!-- Recent Transactions -->
+                        <div class="rounded-2xl border border-white/80 bg-white/60 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl lg:col-span-6">
+                            <div class="mb-3 flex items-center justify-between">
+                                <h2 class="text-sm font-bold text-slate-900">Recent Transactions</h2>
+                                <a href="{{ url_for('sales_history') }}" class="text-xs font-semibold text-emerald-600 hover:underline">View All &rarr;</a>
+                            </div>
+                            {% if recent_transactions %}
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse text-left text-xs">
+                                    <thead>
+                                        <tr class="border-b border-slate-100 text-slate-400">
+                                            <th class="py-2 pr-2">#</th>
+                                            <th class="py-2 pr-2">Item(s)</th>
+                                            <th class="py-2 pr-2 text-right">Amount</th>
+                                            <th class="py-2 text-right">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        {% for tx in recent_transactions %}
+                                        <tr>
+                                            <td class="py-2.5 pr-2 font-semibold text-slate-700">
+                                                {% if tx.invoice_id %}#{{ tx.invoice_id }}{% else %}S#{{ tx.sale_id }}{% endif %}
+                                            </td>
+                                            <td class="py-2.5 pr-2 text-slate-600">
+                                                {% for item in tx.line_items %}{{ item.product_name }}{% if not loop.last %}, {% endif %}{% endfor %}
+                                            </td>
+                                            <td class="py-2.5 pr-2 text-right font-semibold tabular-nums text-slate-900">৳{{ "%.2f"|format(tx.total_amount) }}</td>
+                                            <td class="py-2.5 text-right">
+                                                {% if tx.is_returned %}
+                                                <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">Returned</span>
+                                                {% elif tx.has_partial_return %}
+                                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Partial</span>
+                                                {% else %}
+                                                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Paid</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="py-4 text-xs text-slate-400">No transactions recorded yet.</p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Profit Breakdown / Top Selling Products -->
+                        <div class="rounded-2xl border border-white/80 bg-white/60 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl lg:col-span-6">
+                            <div class="mb-3 flex items-center justify-between">
+                                <h2 class="text-sm font-bold text-slate-900">Profit Breakdown by Product</h2>
+                                <a href="{{ url_for('sales_history') }}" class="text-xs font-semibold text-emerald-600 hover:underline">View Report &rarr;</a>
+                            </div>
+                            {% if breakdown %}
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse text-left text-xs">
+                                    <thead>
+                                        <tr class="border-b border-slate-100 text-slate-400">
+                                            <th class="py-2 pr-2">Product</th>
+                                            <th class="py-2 pr-2 text-right">Stock</th>
+                                            <th class="py-2 pr-2 text-right">Sold</th>
+                                            <th class="py-2 text-right">Net Profit</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="breakdown-tbody" data-filterable="true" class="divide-y divide-slate-100">
+                                        {% for item in breakdown %}
+                                        <tr data-product-name="{{ item.product_name | trim | lower }}"
+                                            data-category="{{ item.category | trim | lower }}"
+                                            class="hover:bg-emerald-50/30">
+                                            <td class="py-2.5 pr-2 font-medium text-slate-900">
+                                                {{ item.product_name }}
+                                                {% if item.batch_number %}
+                                                <span class="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] font-mono text-slate-600">{{ item.batch_number }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="py-2.5 pr-2 text-right tabular-nums text-slate-600">
+                                                {{ item.current_stock }} {{ item.unit }}
+                                                {% if item.current_stock == 0 and item.min_stock_threshold > 0 %}
+                                                <span class="ml-1 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">Out</span>
+                                                {% elif item.current_stock < item.min_stock_threshold %}
+                                                <span class="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">Low</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="py-2.5 pr-2 text-right tabular-nums text-slate-600">{{ item.units_sold }} {{ item.unit }}</td>
+                                            <td class="py-2.5 text-right font-semibold tabular-nums {% if item.net_profit >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                                                ৳{{ "%.2f"|format(item.net_profit) }}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p id="no-search-matches" class="hidden py-3 text-xs text-slate-500">No products match your search.</p>
+                            {% else %}
+                            <p class="py-4 text-xs text-slate-400">No sales recorded yet.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 3 Columns -->
+                <div class="space-y-5 xl:col-span-3">
+                    <!-- Quick Actions -->
+                    <div class="overflow-hidden rounded-2xl border border-white/80 bg-white/60 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+                        <div class="bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white">Quick Actions</div>
+                        <div class="grid grid-cols-2 gap-3 p-4">
+                            <a href="{{ url_for('add_product') }}" class="flex flex-col items-center justify-center rounded-xl bg-emerald-50 p-3 text-center transition hover:bg-emerald-100">
+                                <span class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                </span>
+                                <span class="text-xs font-semibold text-slate-800">Add Product</span>
+                            </a>
+                            <a href="{{ url_for('index') }}" class="flex flex-col items-center justify-center rounded-xl bg-sky-50 p-3 text-center transition hover:bg-sky-100">
+                                <span class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-sky-500 text-white">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4"/></svg>
+                                </span>
+                                <span class="text-xs font-semibold text-slate-800">New Sale</span>
+                            </a>
+                            <span title="Coming soon" class="flex cursor-not-allowed flex-col items-center justify-center rounded-xl bg-amber-50/70 p-3 text-center opacity-70">
+                                <span class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-amber-400 text-white">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500">New Purchase</span>
+                            </span>
+                            <span title="Coming soon" class="flex cursor-not-allowed flex-col items-center justify-center rounded-xl bg-purple-50/70 p-3 text-center opacity-70">
+                                <span class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-purple-500 text-white">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857"/></svg>
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500">Add Supplier</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Stock Alerts -->
+                    <div class="rounded-2xl border border-white/80 bg-white/60 p-4 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+                        <div class="mb-3 flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-slate-900">Stock Alerts</h2>
+                            <a href="{{ url_for('index') }}" class="text-xs font-semibold text-emerald-600 hover:underline">View All &rarr;</a>
+                        </div>
+                        <div class="space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium text-slate-700">Low Stock</span>
+                                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">{{ summary.low_stock_count }} Items</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium text-slate-700">Out of Stock</span>
+                                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 font-bold text-rose-700">{{ summary.out_of_stock_count }} Items</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium text-slate-700">Expiring Soon</span>
+                                <span class="rounded-full bg-purple-100 px-2.5 py-0.5 font-bold text-purple-700">{{ expiring_count }} Batches</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Notifications -->
+                    <div class="rounded-2xl border border-white/80 bg-white/60 p-4 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+                        <div class="mb-3 flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-slate-900">Recent Notifications</h2>
+                            <a href="{{ url_for('index') }}" class="text-xs font-semibold text-emerald-600 hover:underline">View All &rarr;</a>
+                        </div>
+                        <ul class="space-y-2.5 text-xs text-slate-600">
+                            {% if summary.low_stock_count > 0 %}
+                            <li class="flex items-start gap-2">
+                                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-500"></span>
+                                <span>{{ summary.low_stock_count }} product(s) below minimum stock threshold</span>
+                            </li>
+                            {% endif %}
+                            {% if expiring_count > 0 %}
+                            <li class="flex items-start gap-2">
+                                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-rose-500"></span>
+                                <span>{{ expiring_count }} batch(es) nearing or past expiry date</span>
+                            </li>
+                            {% endif %}
+                            {% if recent_transactions %}
+                            <li class="flex items-start gap-2">
+                                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-500"></span>
+                                <span>Latest sale recorded ({{ recent_transactions[0].date }})</span>
+                            </li>
+                            {% endif %}
+                            {% if summary.low_stock_count == 0 and expiring_count == 0 and not recent_transactions %}
+                            <li class="text-slate-400">All systems normal. No new notifications.</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (() => {
+            // Exact-match real-time search & autocomplete
+            const products = {{ all_products_json | tojson }};
+            const form = document.getElementById("dashboard-filter-form");
+            const searchInput = document.getElementById("dashboard-search");
+            const listEl = document.getElementById("dashboard_autocomplete_list");
+            const filterableBodies = document.querySelectorAll("tbody[data-filterable='true']");
+            const noMatchesEl = document.getElementById("no-search-matches");
+
+            let activeIndex = -1;
+            let currentMatches = [];
+
+            function filterTableRows(rawQuery) {
+                const query = rawQuery.trim().toLowerCase();
+                let visibleCount = 0;
+
+                filterableBodies.forEach((tbody) => {
+                    const rows = tbody.querySelectorAll("tr[data-product-name]");
+                    rows.forEach((row) => {
+                        const rowName = row.dataset.productName || "";
+                        const rowCat = row.dataset.category || "";
+                        const match = !query || rowName === query || rowCat === query;
+                        row.classList.toggle("hidden", !match);
+                        if (match) visibleCount += 1;
+                    });
+                });
+
+                if (noMatchesEl) {
+                    noMatchesEl.classList.toggle("hidden", visibleCount > 0 || !query);
+                }
+            }
+
+            function closeList() {
+                if (!listEl) return;
+                listEl.classList.add("hidden");
+                listEl.innerHTML = "";
+                activeIndex = -1;
+            }
+
+            function selectProduct(product) {
+                searchInput.value = product.product_name;
+                closeList();
+                if (form) form.submit();
+            }
+
+            function renderList(rawQuery) {
+                if (!listEl) return;
+                const q = rawQuery.trim().toLowerCase();
+                currentMatches = products.filter((p) => {
+                    if (!q) return true;
+                    return (
+                        p.product_name.toLowerCase().includes(q) ||
+                        p.category.toLowerCase().includes(q)
+                    );
+                });
+
+                listEl.innerHTML = "";
+                activeIndex = -1;
+
+                if (currentMatches.length === 0) {
+                    const emptyEl = document.createElement("li");
+                    emptyEl.className = "px-3.5 py-2 text-sm text-slate-400";
+                    emptyEl.textContent = "No matching products";
+                    listEl.appendChild(emptyEl);
+                    listEl.classList.remove("hidden");
+                    return;
+                }
+
+                currentMatches.forEach((product) => {
+                    const li = document.createElement("li");
+                    li.className = "flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-sm text-slate-700 hover:bg-emerald-50";
+
+                    const nameSpan = document.createElement("span");
+                    nameSpan.className = "font-medium text-slate-800";
+                    nameSpan.textContent = product.product_name;
+
+                    const catSpan = document.createElement("span");
+                    catSpan.className = "text-xs text-slate-500 whitespace-nowrap";
+                    catSpan.textContent = product.category;
+
+                    li.appendChild(nameSpan);
+                    li.appendChild(catSpan);
+                    li.addEventListener("mousedown", (e) => {
+                        e.preventDefault();
+                        selectProduct(product);
+                    });
+                    listEl.appendChild(li);
+                });
+
+                listEl.classList.remove("hidden");
+            }
+
+            function updateActiveItem() {
+                if (!listEl) return;
+                const items = listEl.querySelectorAll("li");
+                items.forEach((el, idx) => {
+                    el.classList.toggle("bg-emerald-50", idx === activeIndex);
+                });
+                if (activeIndex >= 0 && items[activeIndex]) {
+                    items[activeIndex].scrollIntoView({ block: "nearest" });
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener("focus", () => renderList(searchInput.value));
+                searchInput.addEventListener("input", () => {
+                    filterTableRows(searchInput.value);
+                    renderList(searchInput.value);
+                });
+                searchInput.addEventListener("keydown", (e) => {
+                    if (!listEl || listEl.classList.contains("hidden") || currentMatches.length === 0) return;
+                    if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        activeIndex = (activeIndex + 1) % currentMatches.length;
+                        updateActiveItem();
+                    } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+                        updateActiveItem();
+                    } else if (e.key === "Enter" && activeIndex >= 0) {
+                        e.preventDefault();
+                        selectProduct(currentMatches[activeIndex]);
+                    } else if (e.key === "Escape") {
+                        closeList();
+                    }
+                });
+                searchInput.addEventListener("blur", closeList);
+            }
+
+            const periodSelect = document.getElementById("filter-period");
+            const dayInput = document.getElementById("filter-day");
+            const monthInput = document.getElementById("filter-month");
+            if (periodSelect && dayInput && monthInput) {
+                periodSelect.addEventListener("change", () => {
+                    dayInput.classList.toggle("hidden", periodSelect.value !== "day");
+                    monthInput.classList.toggle("hidden", periodSelect.value !== "month");
+                });
+            }
+
+            // Charts
+            if (typeof Chart !== "undefined") {
+                const salesSeries = {{ sales_series | tojson }};
+                const salesCtx = document.getElementById("salesOverviewChart");
+                if (salesCtx) {
+                    const labels = salesSeries.length ? salesSeries.map((d) => d.date) : ["No Sales"];
+                    const data = salesSeries.length ? salesSeries.map((d) => d.amount) : [0];
+                    new Chart(salesCtx, {
+                        type: "line",
+                        data: {
+                            labels,
+                            datasets: [{
+                                label: "Sales (৳)",
+                                data,
+                                borderColor: "#10b981",
+                                backgroundColor: "rgba(16, 185, 129, 0.14)",
+                                fill: true,
+                                tension: 0.35,
+                                pointRadius: 4,
+                                pointBackgroundColor: "#10b981",
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { beginAtZero: true, grid: { color: "#f1f5f9" } },
+                                x: { grid: { display: false } },
+                            },
+                        },
+                    });
+                }
+
+                const catData = {{ category_breakdown | tojson }};
+                const catCtx = document.getElementById("categoriesChart");
+                if (catCtx) {
+                    new Chart(catCtx, {
+                        type: "doughnut",
+                        data: {
+                            labels: catData.length ? catData.map((c) => c.category) : ["None"],
+                            datasets: [{
+                                data: catData.length ? catData.map((c) => c.value) : [1],
+                                backgroundColor: ["#10b981", "#fbbf24", "#0ea5e9", "#a855f7", "#cbd5e1"],
+                                borderWidth: 0,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: "70%",
+                            plugins: { legend: { display: false } },
+                        },
+                    });
+                }
+            }
+        })();
+    </script>
+</body>
+</html>

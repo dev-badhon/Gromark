@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Items - Invoice #{{ invoice.id }}</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #f6f8fa;
+            color: #1f2937;
+            margin: 0;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 880px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem 2rem;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: #111827;
+        }
+        .meta {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.75rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .qty-input {
+            width: 90px;
+            padding: 0.4rem 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            text-align: right;
+        }
+        .actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .btn-submit {
+            padding: 0.55rem 1.15rem;
+            background-color: #ef4444;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-submit:hover {
+            background-color: #dc2626;
+        }
+        .btn-cancel {
+            padding: 0.55rem 1rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .btn-cancel:hover {
+            background-color: #d1d5db;
+        }
+        .error {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body class="gm-with-sidebar">
+    {% set active_nav = '' %}
+    {% include '_sidebar.html' %}
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>Return Items — Invoice #{{ invoice.id }}</h1>
+                <div class="meta">Date: {{ invoice.created_at }} &bull; Invoice Total: ৳{{ "%.2f"|format(invoice.total_amount) }}</div>
+            </div>
+            <a href="{{ url_for('sales_history') }}" class="btn-cancel">Back to Sales History</a>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{{ url_for('return_invoice', invoice_id=invoice.id) }}" method="post">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Select</th>
+                        <th>Product</th>
+                        <th>Batch</th>
+                        <th class="num">Sold</th>
+                        <th class="num">Returned</th>
+                        <th class="num">Remaining</th>
+                        <th class="num">Unit Price</th>
+                        <th class="num">Return Qty</th>
+                        <th>Condition</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <input
+                                type="checkbox"
+                                name="selected_items"
+                                value="{{ item.sale_id }}"
+                                {% if item.remaining_qty <= 0 %}disabled{% endif %}
+                            >
+                        </td>
+                        <td>{{ item.product_name }}</td>
+                        <td><code>{{ item.batch_number or '—' }}</code></td>
+                        <td class="num">{{ item.quantity_sold }} {{ item.unit }}</td>
+                        <td class="num">{{ item.returned_qty }} {{ item.unit }}</td>
+                        <td class="num">{{ item.remaining_qty }} {{ item.unit }}</td>
+                        <td class="num">৳{{ "%.2f"|format(item.unit_price) }}</td>
+                        <td class="num">
+                            <input
+                                type="number"
+                                class="qty-input"
+                                name="qty_{{ item.sale_id }}"
+                                value="{{ item.remaining_qty }}"
+                                max="{{ item.remaining_qty }}"
+                                {% if item.unit in fractional_units %}
+                                min="0.001" step="any"
+                                {% else %}
+                                min="1" step="1"
+                                {% endif %}
+                                {% if item.remaining_qty <= 0 %}disabled{% endif %}
+                            >
+                        </td>
+                        <td>
+                            <select
+                                name="condition_{{ item.sale_id }}"
+                                style="padding: 0.35rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.88rem; background: #fff;"
+                                {% if item.remaining_qty <= 0 %}disabled{% endif %}
+                            >
+                                <option value="Good" selected>Good (Restock)</option>
+                                <option value="Damaged">Damaged (Write-off)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="actions">
+                <button type="submit" class="btn-submit">Process Return</button>
+                <a href="{{ url_for('sales_history') }}" class="btn-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

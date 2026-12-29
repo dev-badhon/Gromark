@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discounts &amp; Promotions - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'promotions' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-6xl px-6 py-7">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Discounts &amp; Promotions</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Create quantity-based, bundle, and category-specific promotional rules applied automatically at POS.</p>
+                </div>
+                <a href="{{ url_for('index') }}" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                    Open POS
+                </a>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+            {% if success %}
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+                {{ success }}
+            </div>
+            {% endif %}
+
+            <!-- KPI Summary -->
+            <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Promotion Rules</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ promotions | length }}</div>
+                </div>
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Active Today ({{ today_date }})</div>
+                    <div class="mt-1 text-2xl font-extrabold text-emerald-800">{{ active_now_count }}</div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Auto-Applied at POS</div>
+                    <div class="mt-1 text-sm font-semibold text-slate-700">Quantity, Bundle &amp; Category</div>
+                </div>
+            </div>
+
+            <!-- Create / Edit Promotion Rule Form -->
+            <div id="promo-form-card" class="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                <div class="mb-4 flex items-center justify-between gap-2">
+                    <h2 id="promo-form-title" class="text-base font-bold text-slate-900">Create Discount / Promotion Rule</h2>
+                    <button type="button" id="cancel-promo-edit"
+                        class="hidden rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                        Cancel Edit
+                    </button>
+                </div>
+                <form id="promo-rule-form" action="{{ url_for('promotions') }}" method="post" class="space-y-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <label for="promo_name" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Rule Name *</label>
+                            <input type="text" id="promo_name" name="name" value="{{ form_data.get('name', '') }}"
+                                placeholder="e.g. Buy 5 Get 10% Off" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="promo_type" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Promotion Type *</label>
+                            <select id="promo_type" name="promo_type" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="quantity" {% if form_data.get('promo_type', 'quantity') == 'quantity' %}selected{% endif %}>Quantity-Based Discount</option>
+                                <option value="bundle" {% if form_data.get('promo_type') == 'bundle' %}selected{% endif %}>Bundle Discount (Selected Items)</option>
+                                <option value="category" {% if form_data.get('promo_type') == 'category' %}selected{% endif %}>Category-Specific Offer</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="discount_type" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Discount Type *</label>
+                            <select id="discount_type" name="discount_type" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="percentage" {% if form_data.get('discount_type', 'percentage') == 'percentage' %}selected{% endif %}>Percentage (%)</option>
+                                <option value="fixed" {% if form_data.get('discount_type') == 'fixed' %}selected{% endif %}>Fixed Amount (৳)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="discount_value" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Discount Value *</label>
+                            <input type="number" id="discount_value" name="discount_value" step="0.01" min="0.01"
+                                value="{{ form_data.get('discount_value', '') }}" placeholder="e.g. 10 or 50" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Conditional Rule Fields -->
+                    <div id="rule-quantity-fields" class="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-3">
+                        <div>
+                            <label for="min_qty" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Minimum Threshold *</label>
+                            <input type="number" id="min_qty" name="min_qty" step="any" min="0.001"
+                                value="{{ form_data.get('min_qty', '5') }}"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="qty_basis" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Quantity Criteria *</label>
+                            <select id="qty_basis" name="qty_basis"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="total_units" {% if form_data.get('qty_basis', 'total_units') == 'total_units' %}selected{% endif %}>Total Units Across Cart</option>
+                                <option value="distinct_items" {% if form_data.get('qty_basis') == 'distinct_items' %}selected{% endif %}>Distinct Products / SKUs</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="target_product_name" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Target Product (Optional)</label>
+                            <select id="target_product_name" name="target_product_name"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="">Total Cart (Any Mix of Items)</option>
+                                {% for pname in product_names %}
+                                <option value="{{ pname }}" {% if form_data.get('target_product_name') == pname %}selected{% endif %}>{{ pname }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="rule-bundle-fields" class="hidden rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <label for="bundle_products" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Bundle Products (Select 2 or more items — hold Ctrl/Cmd to select multiple)</label>
+                        <select id="bundle_products" name="bundle_products[]" multiple size="5"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                            {% for pname in product_names %}
+                            <option value="{{ pname }}">{{ pname }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="rule-category-fields" class="hidden rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <label for="target_category" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Target Category *</label>
+                        <select id="target_category" name="target_category"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="">Select category...</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if form_data.get('target_category') == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 items-end">
+                        <div>
+                            <label for="start_date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Start Date *</label>
+                            <input type="date" id="start_date" name="start_date" value="{{ form_data.get('start_date', today_date) }}" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="end_date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">End Date *</label>
+                            <input type="date" id="end_date" name="end_date" value="{{ form_data.get('end_date', today_date) }}" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" id="promo-submit-btn"
+                                class="w-full sm:w-auto rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                                Save Promotion Rule
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Promotion Rules List -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                    <h2 class="text-sm font-bold text-slate-900">Configured Promotion Rules ({{ promotions | length }})</h2>
+                </div>
+                {% if promotions %}
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            <tr>
+                                <th class="px-4 py-3">Rule Name</th>
+                                <th class="px-4 py-3">Type &amp; Condition</th>
+                                <th class="px-4 py-3 text-right">Discount</th>
+                                <th class="px-4 py-3">Active Window</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for p in promotions %}
+                            <tr class="hover:bg-slate-50/70">
+                                <td class="px-4 py-3 font-semibold text-slate-900">{{ p.name }}</td>
+                                <td class="px-4 py-3 text-xs text-slate-700">
+                                    {% if p.promo_type == 'quantity' %}
+                                    <span class="inline-block rounded-md bg-sky-100 px-2 py-0.5 font-semibold text-sky-800">Quantity</span>
+                                    <div class="mt-1">
+                                        Min: {{ p.min_qty }}
+                                        {% if p.target_product_name %}
+                                        &middot; {{ p.target_product_name }}
+                                        {% elif p.qty_basis == 'distinct_items' %}
+                                        &middot; Distinct Products
+                                        {% else %}
+                                        &middot; Total Cart Units
+                                        {% endif %}
+                                    </div>
+                                    {% elif p.promo_type == 'bundle' %}
+                                    <span class="inline-block rounded-md bg-violet-100 px-2 py-0.5 font-semibold text-violet-800">Bundle</span>
+                                    <div class="mt-1">{{ p.bundle_products | join(' + ') }}</div>
+                                    {% else %}
+                                    <span class="inline-block rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Category</span>
+                                    <div class="mt-1">{{ p.target_category }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-right font-bold tabular-nums text-emerald-700">
+                                    {% if p.discount_type == 'percentage' %}
+                                    {{ "%.2f"|format(p.discount_value) }}%
+                                    {% else %}
+                                    ৳{{ "%.2f"|format(p.discount_value) }}
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-600">{{ p.start_date }} &rarr; {{ p.end_date }}</td>
+                                <td class="px-4 py-3">
+                                    {% if not p.is_active %}
+                                    <span class="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">Disabled</span>
+                                    {% elif today_date < p.start_date %}
+                                    <span class="inline-block rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-700">Scheduled</span>
+                                    {% elif today_date > p.end_date %}
+                                    <span class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Expired</span>
+                                    {% else %}
+                                    <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Active Now</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button"
+                                            class="edit-promo-btn rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-sky-700"
+                                            data-promo='{{ p | tojson }}'>
+                                            Edit
+                                        </button>
+                                        <form class="m-0 inline-flex" action="{{ url_for('toggle_promotion', promo_id=p.id) }}" method="post">
+                                            <button type="submit"
+                                                class="rounded-lg px-2.5 py-1 text-xs font-semibold text-white {{ 'bg-slate-500 hover:bg-slate-600' if p.is_active else 'bg-emerald-600 hover:bg-emerald-700' }}">
+                                                {{ 'Disable' if p.is_active else 'Enable' }}
+                                            </button>
+                                        </form>
+                                        <form class="m-0 inline-flex" action="{{ url_for('delete_promotion', promo_id=p.id) }}" method="post">
+                                            <button type="submit" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="px-6 py-10 text-center text-sm text-slate-500">
+                    No discount or promotion rules created yet. Create your first rule above.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            const typeEl = document.getElementById("promo_type");
+            const qtyBox = document.getElementById("rule-quantity-fields");
+            const bundleBox = document.getElementById("rule-bundle-fields");
+            const catBox = document.getElementById("rule-category-fields");
+            const formEl = document.getElementById("promo-rule-form");
+            const formTitle = document.getElementById("promo-form-title");
+            const submitBtn = document.getElementById("promo-submit-btn");
+            const cancelEditBtn = document.getElementById("cancel-promo-edit");
+            const formCard = document.getElementById("promo-form-card");
+            const createUrl = "{{ url_for('promotions') }}";
+            const defaultToday = "{{ today_date }}";
+
+            function syncRuleFields() {
+                const val = typeEl ? typeEl.value : "quantity";
+                if (qtyBox) qtyBox.classList.toggle("hidden", val !== "quantity");
+                if (bundleBox) bundleBox.classList.toggle("hidden", val !== "bundle");
+                if (catBox) catBox.classList.toggle("hidden", val !== "category");
+            }
+
+            function resetFormToCreate() {
+                if (!formEl) return;
+                formEl.action = createUrl;
+                formEl.reset();
+                document.getElementById("start_date").value = defaultToday;
+                document.getElementById("end_date").value = defaultToday;
+                document.getElementById("min_qty").value = "5";
+                document.getElementById("qty_basis").value = "total_units";
+                if (formTitle) formTitle.textContent = "Create Discount / Promotion Rule";
+                if (submitBtn) submitBtn.textContent = "Save Promotion Rule";
+                if (cancelEditBtn) cancelEditBtn.classList.add("hidden");
+                syncRuleFields();
+            }
+
+            document.querySelectorAll(".edit-promo-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    let p;
+                    try { p = JSON.parse(btn.dataset.promo || "{}"); } catch { return; }
+                    if (!p.id || !formEl) return;
+                    formEl.action = `/promotions/${p.id}/edit`;
+                    document.getElementById("promo_name").value = p.name || "";
+                    document.getElementById("promo_type").value = p.promo_type || "quantity";
+                    document.getElementById("discount_type").value = p.discount_type || "percentage";
+                    document.getElementById("discount_value").value = p.discount_value != null ? String(p.discount_value) : "";
+                    document.getElementById("min_qty").value = p.min_qty != null ? String(p.min_qty) : "1";
+                    document.getElementById("qty_basis").value = p.qty_basis || "total_units";
+                    document.getElementById("target_product_name").value = p.target_product_name || "";
+                    document.getElementById("target_category").value = p.target_category || "";
+                    document.getElementById("start_date").value = p.start_date || defaultToday;
+                    document.getElementById("end_date").value = p.end_date || defaultToday;
+
+                    const bundleSel = document.getElementById("bundle_products");
+                    const bundleSet = new Set((p.bundle_products || []).map((x) => x.trim().toLowerCase()));
+                    if (bundleSel) {
+                        Array.from(bundleSel.options).forEach((opt) => {
+                            opt.selected = bundleSet.has((opt.value || "").trim().toLowerCase());
+                        });
+                    }
+
+                    syncRuleFields();
+                    if (formTitle) formTitle.textContent = `Edit Promotion Rule: ${p.name}`;
+                    if (submitBtn) submitBtn.textContent = "Update Promotion Rule";
+                    if (cancelEditBtn) cancelEditBtn.classList.remove("hidden");
+                    formCard?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+
+            if (cancelEditBtn) {
+                cancelEditBtn.addEventListener("click", resetFormToCreate);
+            }
+
+            if (typeEl) {
+                typeEl.addEventListener("change", syncRuleFields);
+                syncRuleFields();
+            }
+        })();
+    </script>
+</body>
+</html>

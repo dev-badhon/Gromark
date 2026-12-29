@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Returns - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'sales_returns' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-7xl px-6 py-7">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Sales Returns</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Track all returned items separately from general sales history.</p>
+                </div>
+                <a href="{{ url_for('sales_history') }}"
+                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    Sales History
+                </a>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+            {% if success %}
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+                {{ success }}
+            </div>
+            {% endif %}
+
+            <!-- Summary Cards -->
+            <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Return Records</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ returns | length }}</div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Units Returned</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ total_returned_qty }}</div>
+                </div>
+                <div class="rounded-2xl border border-rose-100 bg-rose-50/50 p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-rose-700">Total Refunded</div>
+                    <div class="mt-1 text-2xl font-extrabold text-rose-700">৳{{ "%.2f"|format(total_refund_amount) }}</div>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <form id="returns-filter-form" action="{{ url_for('sales_returns') }}" method="get" autocomplete="off" class="mb-5 flex flex-wrap items-center gap-2.5">
+                <div class="relative w-full max-w-md">
+                    <input type="text" id="returns_search_input" name="q" value="{{ search_query }}"
+                        placeholder="Search by product, batch, invoice #, or customer..."
+                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-emerald-500 focus:outline-none">
+                    <ul id="returns_autocomplete_list"
+                        class="absolute left-0 right-0 top-full z-50 mt-1.5 hidden max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg text-sm">
+                    </ul>
+                </div>
+                <input type="date" name="date" value="{{ filter_date }}"
+                    class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-emerald-500 focus:outline-none">
+                <button type="submit" class="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900">Filter</button>
+                {% if search_query or filter_date %}
+                <a href="{{ url_for('sales_returns') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Clear</a>
+                {% endif %}
+            </form>
+
+            <!-- Returned Items Log Table -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                    <h2 class="text-sm font-bold text-slate-900">Returned Items Log</h2>
+                </div>
+                {% if returns %}
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            <tr>
+                                <th class="px-4 py-3">Return #</th>
+                                <th class="px-4 py-3">Returned At</th>
+                                <th class="px-4 py-3">Invoice</th>
+                                <th class="px-4 py-3">Customer</th>
+                                <th class="px-4 py-3">Product &amp; Batch</th>
+                                <th class="px-4 py-3 text-right">Qty Returned</th>
+                                <th class="px-4 py-3">Condition</th>
+                                <th class="px-4 py-3 text-right">Unit Price</th>
+                                <th class="px-4 py-3 text-right">Total Refund</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for r in returns %}
+                            <tr class="hover:bg-slate-50/70">
+                                <td class="px-4 py-3 font-semibold text-slate-900">#{{ r.id }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">{{ r.returned_at }}</td>
+                                <td class="px-4 py-3">
+                                    {% if r.invoice_id %}
+                                    <a href="{{ url_for('view_invoice', invoice_id=r.invoice_id) }}" class="font-medium text-sky-700 hover:underline">Invoice #{{ r.invoice_id }}</a>
+                                    {% else %}
+                                    <span class="text-slate-400">Direct</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-xs text-slate-600">{{ r.customer_name or 'Walk-in' }}</td>
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-slate-900">{{ r.product_name }}</div>
+                                    <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">{{ r.batch_number or '—' }}</code>
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums font-semibold text-emerald-700">+{{ r.quantity_returned }} {{ r.unit }}</td>
+                                <td class="px-4 py-3">
+                                    {% if r.condition == 'Damaged' %}
+                                    <span class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Damaged</span>
+                                    {% else %}
+                                    <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Good</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-right tabular-nums">৳{{ "%.2f"|format(r.original_unit_price) }}</td>
+                                <td class="px-4 py-3 text-right font-bold tabular-nums text-rose-700">৳{{ "%.2f"|format(r.total_return_amount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="border-t-2 border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+                            <tr>
+                                <td colspan="6" class="px-4 py-3 text-right uppercase">Totals:</td>
+                                <td class="px-4 py-3 text-right tabular-nums text-emerald-700">+{{ total_returned_qty }}</td>
+                                <td class="px-4 py-3"></td>
+                                <td class="px-4 py-3 text-right tabular-nums text-rose-700">৳{{ "%.2f"|format(total_refund_amount) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="px-6 py-12 text-center text-sm text-slate-500">
+                    No returned items recorded yet.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            const suggestions = {{ return_suggestions | tojson }};
+            const form = document.getElementById("returns-filter-form");
+            const searchInput = document.getElementById("returns_search_input");
+            const listEl = document.getElementById("returns_autocomplete_list");
+            let activeIndex = -1;
+            let currentMatches = [];
+
+            function closeList() {
+                if (!listEl) return;
+                listEl.classList.add("hidden");
+                listEl.innerHTML = "";
+                activeIndex = -1;
+            }
+
+            function selectItem(item) {
+                searchInput.value = item.value;
+                closeList();
+                form.submit();
+            }
+
+            function renderSuggestions(query) {
+                const q = query.trim().toLowerCase();
+                if (q.length < 1) {
+                    closeList();
+                    return;
+                }
+                currentMatches = suggestions.filter((s) =>
+                    s.label.toLowerCase().includes(q) || s.value.toLowerCase().includes(q)
+                );
+                listEl.innerHTML = "";
+                activeIndex = -1;
+
+                if (currentMatches.length === 0) {
+                    const emptyLi = document.createElement("li");
+                    emptyLi.className = "px-3.5 py-2 text-slate-400";
+                    emptyLi.textContent = "No matching returns";
+                    listEl.appendChild(emptyLi);
+                    listEl.classList.remove("hidden");
+                    return;
+                }
+
+                currentMatches.slice(0, 20).forEach((item) => {
+                    const li = document.createElement("li");
+                    li.className = "flex cursor-pointer items-center justify-between px-3.5 py-2 hover:bg-emerald-50";
+                    const left = document.createElement("span");
+                    left.className = "font-medium text-slate-800";
+                    left.textContent = item.label;
+                    const right = document.createElement("span");
+                    right.className = "text-xs text-slate-500";
+                    right.textContent = item.meta;
+                    li.appendChild(left);
+                    li.appendChild(right);
+                    li.addEventListener("mousedown", (e) => {
+                        e.preventDefault();
+                        selectItem(item);
+                    });
+                    listEl.appendChild(li);
+                });
+                listEl.classList.remove("hidden");
+            }
+
+            if (searchInput && listEl) {
+                // Only trigger suggestions when the user types >= 1 character (never on click/focus)
+                searchInput.addEventListener("input", (e) => {
+                    if (!e.isTrusted || searchInput.value.trim().length < 1) {
+                        closeList();
+                        return;
+                    }
+                    renderSuggestions(searchInput.value);
+                });
+
+                searchInput.addEventListener("keydown", (e) => {
+                    if (listEl.classList.contains("hidden") || currentMatches.length === 0) return;
+                    if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        activeIndex = (activeIndex + 1) % currentMatches.length;
+                    } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+                    } else if (e.key === "Enter" && activeIndex >= 0) {
+                        e.preventDefault();
+                        selectItem(currentMatches[activeIndex]);
+                    } else if (e.key === "Escape") {
+                        closeList();
+                    }
+                });
+
+                searchInput.addEventListener("blur", closeList);
+            }
+        })();
+    </script>
+</body>
+</html>

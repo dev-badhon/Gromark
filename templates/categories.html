@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'categories' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-6xl px-6 py-7">
+            <!-- Header -->
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Categories</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Create, edit, and organize product categories with live item counts.</p>
+                </div>
+                <a href="{{ url_for('products') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    View Products
+                </a>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+                {{ success }}
+            </div>
+            {% endif %}
+
+            <!-- Create Category Form -->
+            <div class="mb-6 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-base font-bold text-slate-900">Create New Category</h2>
+                <form action="{{ url_for('categories') }}" method="post" class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div>
+                        <label for="cat_name" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            Category Name *
+                        </label>
+                        <input type="text" id="cat_name" name="name" value="{{ form_data.get('name', '') }}"
+                            placeholder="e.g. Dairy &amp; Eggs" pattern=".*\S.*" required
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="cat_parent_id" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            Parent Category
+                        </label>
+                        <select id="cat_parent_id" name="parent_id"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                            <option value="">None (Top-Level)</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if form_data.get('parent_id')|string == cat.id|string %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cat_description" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            Description (Optional)
+                        </label>
+                        <input type="text" id="cat_description" name="description" value="{{ form_data.get('description', '') }}"
+                            placeholder="Brief description..."
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div class="flex items-end justify-between gap-3">
+                        <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700">
+                            <input type="checkbox" id="cat_is_active" name="is_active" value="1"
+                                {% if form_data.get('is_active', '1') == '1' %}checked{% endif %}
+                                class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                            Active
+                        </label>
+                        <button type="submit"
+                            class="shrink-0 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                            Create
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Categories Hierarchical Tree / Accordion Table -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                    <h2 class="text-sm font-bold text-slate-900">
+                        Category Hierarchy ({{ categories | length }} total)
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="setAllSubcategories(true)"
+                            class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            Expand All
+                        </button>
+                        <button type="button" onclick="setAllSubcategories(false)"
+                            class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            Collapse All
+                        </button>
+                    </div>
+                </div>
+                {% if category_tree %}
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            <tr>
+                                <th class="px-4 py-3">Category Name</th>
+                                <th class="px-4 py-3">Parent Category</th>
+                                <th class="px-4 py-3">Description</th>
+                                <th class="px-4 py-3 text-right">Products</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% macro render_category_row(cat, root_id=None, depth=0) %}
+                            <tr class="{% if depth > 0 %}subcat-row subcat-of-{{ root_id }} hidden bg-slate-50/60{% endif %} hover:bg-slate-50/80"
+                                id="cat-row-{{ cat.id }}">
+                                <td class="px-4 py-3.5 font-semibold text-slate-900"
+                                    {% if depth > 0 %}style="padding-left: {{ 16 + depth * 24 }}px;"{% endif %}>
+                                    <div class="flex items-center gap-2">
+                                        {% if depth == 0 and cat.descendants %}
+                                        <button type="button"
+                                            id="cat-toggle-{{ cat.id }}"
+                                            onclick="toggleSubcategories({{ cat.id }})"
+                                            aria-expanded="false"
+                                            class="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700">
+                                            <svg id="cat-chevron-{{ cat.id }}" class="h-3.5 w-3.5 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                        </button>
+                                        {% elif depth == 0 %}
+                                        <span class="inline-block h-6 w-6"></span>
+                                        {% else %}
+                                        <span class="text-slate-400 font-normal">&lfloor;</span>
+                                        {% endif %}
+                                        <span>{{ cat.name }}</span>
+                                        {% if depth == 0 and cat.descendants %}
+                                        <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                                            {{ cat.descendants | length }} sub
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    {% if cat.parent_name %}
+                                    <span class="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">{{ cat.parent_name }}</span>
+                                    {% else %}
+                                    <span class="text-xs text-slate-400">Top-Level</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3.5 text-slate-600">{{ cat.description or '—' }}</td>
+                                <td class="px-4 py-3.5 text-right tabular-nums">
+                                    <span class="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                        {{ cat.product_count }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    {% if cat.is_active %}
+                                    <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Active</span>
+                                    {% else %}
+                                    <span class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3.5 text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <form action="{{ url_for('toggle_category_active', category_id=cat.id) }}" method="post" class="m-0 inline-flex">
+                                            <button type="submit"
+                                                class="rounded-lg px-2.5 py-1 text-xs font-semibold text-white transition {{ 'bg-slate-500 hover:bg-slate-600' if cat.is_active else 'bg-emerald-600 hover:bg-emerald-700' }}">
+                                                {{ 'Deactivate' if cat.is_active else 'Activate' }}
+                                            </button>
+                                        </form>
+                                        <button type="button" onclick="toggleEditRow({{ cat.id }})"
+                                            class="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-sky-700">
+                                            Edit
+                                        </button>
+                                        <form action="{{ url_for('delete_category', category_id=cat.id) }}" method="post"
+                                            class="delete-cat-form m-0 inline-flex"
+                                            data-cat-name="{{ cat.name }}">
+                                            <button type="submit"
+                                                class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-rose-700">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="cat-edit-{{ cat.id }}" class="hidden bg-emerald-50/40">
+                                <td colspan="6" class="px-4 py-3">
+                                    <form action="{{ url_for('edit_category', category_id=cat.id) }}" method="post"
+                                        class="flex flex-wrap items-end gap-3">
+                                        <div class="min-w-[160px] flex-1">
+                                            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">Name *</label>
+                                            <input type="text" name="name" value="{{ cat.name }}" required pattern=".*\S.*"
+                                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none">
+                                        </div>
+                                        <div class="min-w-[160px] flex-1">
+                                            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">Parent Category</label>
+                                            <select name="parent_id"
+                                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none">
+                                                <option value="">None (Top-Level)</option>
+                                                {% for pcat in categories %}
+                                                {% if pcat.id != cat.id %}
+                                                <option value="{{ pcat.id }}" {% if cat.parent_id == pcat.id %}selected{% endif %}>{{ pcat.name }}</option>
+                                                {% endif %}
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="min-w-[200px] flex-[2]">
+                                            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">Description</label>
+                                            <input type="text" name="description" value="{{ cat.description or '' }}"
+                                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none">
+                                        </div>
+                                        <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                                            <input type="checkbox" name="is_active" value="1" {% if cat.is_active %}checked{% endif %}
+                                                class="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600">
+                                            Active
+                                        </label>
+                                        <div class="flex items-center gap-2">
+                                            <button type="submit"
+                                                class="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                                                Save
+                                            </button>
+                                            <button type="button" onclick="toggleEditRow({{ cat.id }})"
+                                                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endmacro %}
+
+                            {% for root in category_tree %}
+                                {{ render_category_row(root, root.id, 0) }}
+                                {% for sub in root.descendants %}
+                                    {{ render_category_row(sub, root.id, sub.depth) }}
+                                {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="px-6 py-10 text-center text-sm text-slate-500">
+                    No categories created yet.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleEditRow(id) {
+            const editRow = document.getElementById(`cat-edit-${id}`);
+            if (editRow) {
+                editRow.classList.toggle("hidden");
+            }
+        }
+
+        function toggleSubcategories(rootId, forceExpand = null) {
+            const rows = document.querySelectorAll(`tr.subcat-of-${rootId}`);
+            const btn = document.getElementById(`cat-toggle-${rootId}`);
+            const chev = document.getElementById(`cat-chevron-${rootId}`);
+            if (!rows.length || !btn) return;
+            const currentlyExpanded = btn.getAttribute("aria-expanded") === "true";
+            const expand = forceExpand !== null ? forceExpand : !currentlyExpanded;
+            rows.forEach((r) => r.classList.toggle("hidden", !expand));
+            btn.setAttribute("aria-expanded", String(expand));
+            if (chev) chev.classList.toggle("rotate-90", expand);
+        }
+
+        function setAllSubcategories(expand) {
+            document.querySelectorAll("[id^='cat-toggle-']").forEach((btn) => {
+                const rootId = btn.id.replace("cat-toggle-", "");
+                toggleSubcategories(rootId, expand);
+            });
+        }
+
+        document.querySelectorAll("form.delete-cat-form").forEach((form) => {
+            form.addEventListener("submit", (e) => {
+                const name = form.dataset.catName || "this category";
+                if (!window.confirm(`Are you sure you want to delete category "${name}"?`)) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

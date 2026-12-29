@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grocery Store Inventory</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #f6f8fa;
+            color: #1f2937;
+            margin: 0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem 2rem;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            color: #111827;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th,
+        td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        tr:hover td {
+            background-color: #f9fafb;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 9999px;
+            background-color: #e0f2fe;
+            color: #0369a1;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .empty {
+            color: #6b7280;
+            padding: 1.5rem 0;
+        }
+
+        .form-card {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-card h2 {
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            font-size: 1.05rem;
+            color: #111827;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem;
+            align-items: end;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.25rem;
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.5rem 0.65rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background-color: #ffffff;
+        }
+
+        button[type="submit"] {
+            padding: 0.55rem 1rem;
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #1d4ed8;
+        }
+
+        .error {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-delete {
+            padding: 0.35rem 0.7rem;
+            background-color: #ef4444;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background-color: #dc2626;
+        }
+
+        .btn-edit {
+            display: inline-block;
+            padding: 0.35rem 0.7rem;
+            background-color: #f59e0b;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .btn-edit:hover {
+            background-color: #d97706;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .search-bar input[type="search"] {
+            flex: 1;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .btn-clear {
+            padding: 0.5rem 0.85rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-clear:hover {
+            background-color: #d1d5db;
+        }
+
+        .btn-sell {
+            padding: 0.55rem 1rem;
+            background-color: #059669;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-sell:hover {
+            background-color: #047857;
+        }
+
+        .section-title {
+            margin-top: 2rem;
+            margin-bottom: 0.5rem;
+            font-size: 1.15rem;
+            color: #111827;
+        }
+
+        .currency-input {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .currency-input::before {
+            content: "৳";
+            position: absolute;
+            left: 0.65rem;
+            color: #4b5563;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        .currency-input input {
+            padding-left: 1.65rem;
+        }
+
+        .autocomplete {
+            position: relative;
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 20;
+            list-style: none;
+            margin: 0;
+            padding: 0.25rem 0;
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .autocomplete-item {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .autocomplete-item:hover,
+        .autocomplete-item.active {
+            background-color: #eff6ff;
+        }
+
+        .autocomplete-item.disabled {
+            color: #9ca3af;
+            cursor: not-allowed;
+            background-color: transparent;
+        }
+
+        .autocomplete-meta {
+            color: #6b7280;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .btn-add-cart {
+            padding: 0.55rem 1rem;
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-add-cart:hover {
+            background-color: #1d4ed8;
+        }
+
+        .cart-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .cart-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.9rem;
+            gap: 1rem;
+        }
+
+        .cart-total {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .cart-empty {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin: 0.25rem 0;
+        }
+
+        .btn-sell:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .page-header h1 {
+            margin: 0;
+        }
+
+        .btn-nav {
+            padding: 0.5rem 0.95rem;
+            background-color: #1f2937;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .btn-nav:hover {
+            background-color: #111827;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .low-stock-alert {
+            background-color: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            border-left: 4px solid #f59e0b;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .low-stock-alert strong {
+            color: #78350f;
+        }
+
+        .low-stock-row td {
+            background-color: #fffbeb;
+        }
+
+        .low-stock-row:hover td {
+            background-color: #fef3c7;
+        }
+
+        .badge-low {
+            display: inline-block;
+            margin-left: 0.4rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 9999px;
+            background-color: #fef3c7;
+            color: #b45309;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .badge-out {
+            display: inline-block;
+            margin-left: 0.4rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 9999px;
+            background-color: #fee2e2;
+            color: #b91c1c;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .user-pill {
+            padding: 0.35rem 0.7rem;
+            background-color: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .btn-logout {
+            padding: 0.5rem 0.85rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-logout:hover {
+            background-color: #d1d5db;
+        }
+    </style>
+</head>
+
+<body class="gm-with-sidebar">
+    {% set active_nav = 'pos' %}
+    {% include '_sidebar.html' %}
+    <div class="container">
+        <div class="page-header">
+            <h1>POS / Sales</h1>
+            <div class="nav-links">
+                <span class="user-pill">{{ session.get('username') }} ({{ session.get('role') | capitalize }})</span>
+                <a href="{{ url_for('sales_history') }}" class="btn-nav">Sales History</a>
+                <form action="{{ url_for('logout') }}" method="post">
+                    <button type="submit" class="btn-logout">Logout</button>
+                </form>
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <div class="form-card">
+            <h2>Record Sale (Cart) — Session: {{ today_date }}</h2>
+            {% if today_closed %}
+            <div class="low-stock-alert" role="alert"
+                style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                <div>
+                    <strong>Day Closed ({{ today_date }}):</strong> Daily transactions have been finalized. New sales
+                    are locked until a new day begins.
+                </div>
+                {% if session.get('role') == 'admin' %}
+                <form action="{{ url_for('start_new_day') }}" method="post">
+                    <button type="submit" class="btn-sell">Start New Day</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+            <div class="form-grid"
+                style="margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e5e7eb;">
+                <div class="field autocomplete">
+                    <label for="customer_search">Customer (Optional — defaults to Walk-in)</label>
+                    <input type="text" id="customer_search" placeholder="Search customer by name or phone..."
+                        autocomplete="off">
+                    <ul id="customer_autocomplete_list" class="autocomplete-list hidden" hidden></ul>
+                </div>
+                <div class="field">
+                    <label>Selected Balance</label>
+                    <div id="customer_balance_badge"
+                        style="padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; background: #f9fafb; font-size: 0.9rem; color: #4b5563;">
+                        Walk-in Customer
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button type="button" id="toggle-quick-add-customer" class="btn-add-cart"
+                        style="background-color: #059669;">+ Quick Add</button>
+                    <button type="button" id="clear-customer-btn" class="btn-clear" hidden>Clear</button>
+                </div>
+            </div>
+
+            <div id="quick-add-customer-panel" hidden
+                style="margin-bottom: 1rem; padding: 0.9rem; border: 1px solid #a7f3d0; border-radius: 8px; background: #ecfdf5;">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="quick_cust_name">New Customer Name *</label>
+                        <input type="text" id="quick_cust_name" placeholder="e.g. Rahim Uddin">
+                    </div>
+                    <div class="field">
+                        <label for="quick_cust_phone">Phone (11 digits) *</label>
+                        <input type="text" id="quick_cust_phone" placeholder="e.g. 01712345678" inputmode="numeric"
+                            minlength="11" maxlength="11" pattern="\d{11}" required
+                            title="Enter exactly 11 numeric digits"
+                            oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)">
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button type="button" id="save-quick-customer-btn" class="btn-sell">Save Customer</button>
+                        <button type="button" id="cancel-quick-customer-btn" class="btn-clear">Cancel</button>
+                    </div>
+                </div>
+                <div id="quick-cust-error" class="error" style="margin-top: 0.5rem; margin-bottom: 0;" hidden></div>
+            </div>
+
+            <div class="form-grid">
+                <div class="field autocomplete">
+                    <label for="sale_product_search">Product</label>
+                    <input type="text" id="sale_product_search" placeholder="Type product name or category..."
+                        autocomplete="off">
+                    <input type="hidden" id="sale_product_id">
+                    <ul id="sale_autocomplete_list" class="autocomplete-list" hidden></ul>
+                </div>
+                <div class="field">
+                    <label for="quantity_sold">Quantity</label>
+                    <input type="number" id="quantity_sold" min="0.001" step="any" value="1">
+                </div>
+                <div>
+                    <button type="button" id="add-to-cart-btn" class="btn-add-cart">Add to Cart</button>
+                </div>
+            </div>
+
+            <div id="cart-error" class="error" style="margin-top: 0.75rem; margin-bottom: 0;" hidden></div>
+
+            <div class="cart-section">
+                <p id="cart-empty" class="cart-empty">Cart is empty. Add products above to build a sale.</p>
+                <table id="cart-table" hidden>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="num">Unit Price</th>
+                            <th class="num">Quantity</th>
+                            <th class="num">Subtotal</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-body"></tbody>
+                </table>
+
+                <form action="{{ url_for('record_sale') }}" method="post" id="record-sale-form" class="cart-footer">
+                    <input type="hidden" id="cart_items" name="cart_items" value="[]">
+                    <input type="hidden" id="sale_customer_id" name="customer_id" value="">
+                    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <div class="cart-total">Total: <span id="cart-total">৳0.00</span></div>
+                        <div id="cart-promo-summary" hidden
+                            style="font-size: 0.82rem; font-weight: 600; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 0.3rem 0.65rem; border-radius: 6px;">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <label for="paid_amount_input"
+                                style="font-size: 0.85rem; font-weight: 600; color: #374151;">Paid (৳):</label>
+                            <input type="number" id="paid_amount_input" name="paid_amount" step="0.01" min="0"
+                                placeholder="Full"
+                                style="width: 110px; padding: 0.45rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem;">
+                        </div>
+                    </div>
+                    <button type="submit" id="submit-sale-btn" class="btn-sell" disabled>Record Sale</button>
+                </form>
+            </div>
+        </div>
+
+        <h2 class="section-title">Recent Sales</h2>
+        {% if sales %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Product</th>
+                    <th class="num">Quantity Sold</th>
+                    <th class="num">Unit Price</th>
+                    <th class="num">Total</th>
+                    <th>Sold At</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale.id }}</td>
+                    <td>{{ sale.product_name }}</td>
+                    <td class="num">{{ sale.quantity_sold }} {{ sale.unit }}</td>
+                    <td class="num">৳{{ "%.2f"|format(sale.unit_price) }}</td>
+                    <td class="num">৳{{ "%.2f"|format(sale.total_amount) }}</td>
+                    <td>{{ sale.sold_at }}</td>
+                    <td>
+                        {% if sale.invoice_id %}
+                        <a href="{{ url_for('view_invoice', invoice_id=sale.invoice_id) }}" class="btn-edit">Invoice #{{
+                            sale.invoice_id }}</a>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No sales recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        (() => {
+            const products = {{ all_products_json | tojson
+        }};
+        const activePromotions = {{ active_promotions_json | tojson }};
+        const fractionalUnits = new Set({{ fractional_units | tojson }});
+        const productsById = new Map(products.map((p) => [p.id, p]));
+        const totalStockByName = new Map();
+        products.forEach((p) => {
+            const key = p.product_name.trim().toLowerCase();
+            totalStockByName.set(
+                key,
+                Math.round(((totalStockByName.get(key) || 0) + Number(p.current_stock)) * 10000) / 10000
+            );
+        });
+        const cartPromoSummaryEl = document.getElementById("cart-promo-summary");
+
+        function evaluateCartPromotions(allocs) {
+            const lines = allocs.map((entry) => {
+                const prod = productsById.get(entry.item.product_id) || entry.item;
+                const lineTotal = entry.allocations.reduce((s, a) => s + a.subtotal, 0);
+                return {
+                    product_name: prod.product_name || "",
+                    category: prod.category || "",
+                    quantity: Number(entry.item.quantity_sold) || 0,
+                    line_total: Math.round(lineTotal * 100) / 100,
+                };
+            });
+            const subtotal = Math.round(lines.reduce((s, l) => s + l.line_total, 0) * 100) / 100;
+            if (subtotal <= 0 || !activePromotions.length) {
+                return { subtotal, discount: 0, finalTotal: subtotal, applied: [] };
+            }
+            const applied = [];
+            activePromotions.forEach((promo) => {
+                const dval = Number(promo.discount_value) || 0;
+                if (dval <= 0) return;
+                let base = 0;
+                if (promo.promo_type === "quantity") {
+                    const minQty = Number(promo.min_qty) || 1;
+                    const targetProd = (promo.target_product_name || "").trim().toLowerCase();
+                    if (targetProd) {
+                        const matching = lines.filter((l) => l.product_name.trim().toLowerCase() === targetProd);
+                        const sumQty = matching.reduce((s, l) => s + l.quantity, 0);
+                        if (sumQty >= minQty) {
+                            base = matching.reduce((s, l) => s + l.line_total, 0);
+                        }
+                    } else {
+                        if (promo.qty_basis === "distinct_items") {
+                            const distinctCount = new Set(
+                                lines
+                                    .filter((l) => l.quantity > 0 && l.product_name.trim())
+                                    .map((l) => l.product_name.trim().toLowerCase())
+                            ).size;
+                            if (distinctCount >= minQty) {
+                                base = subtotal;
+                            }
+                        } else {
+                            const totalCartQty = lines.reduce((s, l) => s + l.quantity, 0);
+                            if (totalCartQty >= minQty) {
+                                base = subtotal;
+                            }
+                        }
+                    }
+                } else if (promo.promo_type === "bundle") {
+                    const reqNames = (promo.bundle_products || []).map((n) => n.trim().toLowerCase()).filter(Boolean);
+                    if (reqNames.length) {
+                        const cartNames = new Set(lines.filter((l) => l.quantity > 0).map((l) => l.product_name.trim().toLowerCase()));
+                        if (reqNames.every((r) => cartNames.has(r))) {
+                            const reqSet = new Set(reqNames);
+                            base = lines.filter((l) => reqSet.has(l.product_name.trim().toLowerCase())).reduce((s, l) => s + l.line_total, 0);
+                        }
+                    }
+                } else if (promo.promo_type === "category") {
+                    const targetCat = (promo.target_category || "").trim().toLowerCase();
+                    if (targetCat) {
+                        base = lines.filter((l) => l.category.trim().toLowerCase() === targetCat).reduce((s, l) => s + l.line_total, 0);
+                    }
+                }
+                if (base <= 0) return;
+                let disc = 0;
+                if (promo.discount_type === "percentage") {
+                    disc = Math.round(base * Math.min(dval, 100) / 100 * 100) / 100;
+                } else {
+                    disc = Math.round(Math.min(dval, base) * 100) / 100;
+                }
+                if (disc > 0) {
+                    applied.push({ name: promo.name, discount: disc });
+                }
+            });
+            const discount = Math.round(Math.min(subtotal, applied.reduce((s, a) => s + a.discount, 0)) * 100) / 100;
+            const finalTotal = Math.round(Math.max(0, subtotal - discount) * 100) / 100;
+            return { subtotal, discount, finalTotal, applied };
+        }
+
+        function updatePromoDisplay(promoResult) {
+            cartTotalEl.textContent = `৳${promoResult.finalTotal.toFixed(2)}`;
+            if (cartPromoSummaryEl) {
+                if (promoResult.discount > 0.005) {
+                    const labels = promoResult.applied.map((a) => `${a.name} (-৳${a.discount.toFixed(2)})`).join(", ");
+                    cartPromoSummaryEl.textContent = `Promo Applied: ${labels} · Subtotal ৳${promoResult.subtotal.toFixed(2)}`;
+                    cartPromoSummaryEl.hidden = false;
+                } else {
+                    cartPromoSummaryEl.textContent = "";
+                    cartPromoSummaryEl.hidden = true;
+                }
+            }
+        }
+        const form = document.getElementById("record-sale-form");
+        const searchInput = document.getElementById("sale_product_search");
+        const hiddenIdInput = document.getElementById("sale_product_id");
+        const quantityInput = document.getElementById("quantity_sold");
+        const addToCartBtn = document.getElementById("add-to-cart-btn");
+        const listEl = document.getElementById("sale_autocomplete_list");
+        const cartErrorEl = document.getElementById("cart-error");
+        const cartEmptyEl = document.getElementById("cart-empty");
+        const cartTableEl = document.getElementById("cart-table");
+        const cartBodyEl = document.getElementById("cart-body");
+        const cartTotalEl = document.getElementById("cart-total");
+        const cartItemsInput = document.getElementById("cart_items");
+        const submitSaleBtn = document.getElementById("submit-sale-btn");
+
+        let activeIndex = -1;
+        let currentMatches = [];
+        const cart = [];
+
+        function showCartError(msg) {
+            if (!msg) {
+                cartErrorEl.hidden = true;
+                cartErrorEl.textContent = "";
+            } else {
+                cartErrorEl.textContent = msg;
+                cartErrorEl.hidden = false;
+            }
+        }
+
+        function formatLabel(p) {
+            const batchTag = p.batch_number ? ` [Batch: ${p.batch_number}]` : "";
+            return `${p.product_name}${batchTag} (${p.current_stock} ${p.unit} in stock - ৳${Number(p.selling_price).toFixed(2)})`;
+        }
+
+        function closeList() {
+            listEl.hidden = true;
+            listEl.innerHTML = "";
+            activeIndex = -1;
+        }
+
+        function selectProduct(product) {
+            if (!product || product.current_stock <= 0) return;
+            hiddenIdInput.value = product.id;
+            searchInput.value = formatLabel(product);
+            const totalAvail = totalStockByName.get(product.product_name.trim().toLowerCase()) || product.current_stock;
+            quantityInput.max = totalAvail;
+            if (fractionalUnits.has(product.unit)) {
+                quantityInput.step = "any";
+                quantityInput.min = "0.001";
+            } else {
+                quantityInput.step = "1";
+                quantityInput.min = "1";
+                if (!Number.isInteger(Number(quantityInput.value))) {
+                    quantityInput.value = "1";
+                }
+            }
+            showCartError("");
+            closeList();
+        }
+
+        function allocateFifoForCart() {
+            const remainingByBatchId = new Map(
+                products.map((p) => [p.id, Number(p.current_stock)])
+            );
+
+            return cart.map((item) => {
+                const nameKey = item.product_name.trim().toLowerCase();
+                const matchingBatches = products
+                    .filter(
+                        (p) =>
+                            p.product_name.trim().toLowerCase() === nameKey &&
+                            (remainingByBatchId.get(p.id) || 0) > 1e-9
+                    )
+                    .sort((a, b) => {
+                        const expA = a.expiry_date || "9999-12-31";
+                        const expB = b.expiry_date || "9999-12-31";
+                        if (expA !== expB) return expA.localeCompare(expB);
+                        return a.id - b.id;
+                    });
+
+                let remaining = item.quantity_sold;
+                const allocations = [];
+                for (const batch of matchingBatches) {
+                    if (remaining <= 1e-9) break;
+                    const avail = remainingByBatchId.get(batch.id) || 0;
+                    if (avail <= 1e-9) continue;
+                    const take = Math.round(Math.min(remaining, avail) * 10000) / 10000;
+                    remainingByBatchId.set(batch.id, Math.round((avail - take) * 10000) / 10000);
+                    remaining = Math.round((remaining - take) * 10000) / 10000;
+                    const lineTotal = Math.round(Number(batch.selling_price) * take * 100) / 100;
+                    allocations.push({
+                        batch_number: batch.batch_number,
+                        quantity: take,
+                        unit_price: Number(batch.selling_price),
+                        subtotal: lineTotal,
+                    });
+                }
+                return { item, allocations };
+            });
+        }
+
+        function renderCart() {
+            cartBodyEl.innerHTML = "";
+            let total = 0;
+            let allocatedCart = [];
+
+            if (cart.length === 0) {
+                cartEmptyEl.hidden = false;
+                cartTableEl.hidden = true;
+                submitSaleBtn.disabled = true;
+            } else {
+                cartEmptyEl.hidden = true;
+                cartTableEl.hidden = false;
+                submitSaleBtn.disabled = false;
+
+                allocatedCart = allocateFifoForCart();
+                allocatedCart.forEach(({ item, allocations }, index) => {
+                    const subtotal = allocations.reduce((sum, a) => sum + a.subtotal, 0);
+                    total = Math.round((total + subtotal) * 100) / 100;
+
+                    const tr = document.createElement("tr");
+
+                    const nameTd = document.createElement("td");
+                    nameTd.textContent = item.product_name;
+                    if (allocations.length > 1) {
+                        const splitInfo = document.createElement("div");
+                        splitInfo.style.fontSize = "0.78rem";
+                        splitInfo.style.color = "#4b5563";
+                        splitInfo.textContent = allocations
+                            .map((a) => `[${a.batch_number}] ${a.quantity} ${item.unit} × ৳${a.unit_price.toFixed(2)}`)
+                            .join(" + ");
+                        nameTd.appendChild(splitInfo);
+                    }
+
+                    const priceTd = document.createElement("td");
+                    priceTd.className = "num";
+                    if (allocations.length === 1) {
+                        priceTd.textContent = `৳${allocations[0].unit_price.toFixed(2)}`;
+                    } else if (allocations.length > 1) {
+                        priceTd.textContent = "Multi-batch";
+                    } else {
+                        priceTd.textContent = `৳${Number(item.selling_price).toFixed(2)}`;
+                    }
+
+                    const qtyTd = document.createElement("td");
+                    qtyTd.className = "num";
+                    const qtyWrap = document.createElement("div");
+                    qtyWrap.style.display = "inline-flex";
+                    qtyWrap.style.alignItems = "center";
+                    qtyWrap.style.gap = "0.35rem";
+
+                    const qtyInput = document.createElement("input");
+                    qtyInput.type = "number";
+                    qtyInput.className = "cart-qty-input";
+                    qtyInput.value = String(item.quantity_sold);
+                    qtyInput.min = fractionalUnits.has(item.unit) ? "0.001" : "1";
+                    qtyInput.step = fractionalUnits.has(item.unit) ? "any" : "1";
+                    qtyInput.style.width = "76px";
+                    qtyInput.style.padding = "0.3rem 0.45rem";
+                    qtyInput.style.border = "1px solid #d1d5db";
+                    qtyInput.style.borderRadius = "6px";
+                    qtyInput.style.textAlign = "right";
+                    qtyInput.style.fontSize = "0.88rem";
+
+                    const unitSpan = document.createElement("span");
+                    unitSpan.textContent = item.unit;
+
+                    qtyWrap.appendChild(qtyInput);
+                    qtyWrap.appendChild(unitSpan);
+                    qtyTd.appendChild(qtyWrap);
+
+                    const subTd = document.createElement("td");
+                    subTd.className = "num";
+                    subTd.textContent = `৳${subtotal.toFixed(2)}`;
+
+                    qtyInput.addEventListener("input", () => {
+                        const raw = qtyInput.value.trim();
+                        if (!raw) return;
+                        const newQty = Number(raw);
+                        if (!Number.isFinite(newQty) || newQty <= 0) {
+                            showCartError("Quantity must be greater than 0.");
+                            return;
+                        }
+                        if (!fractionalUnits.has(item.unit) && !Number.isInteger(newQty)) {
+                            showCartError(`Whole numbers only for ${item.unit} items.`);
+                            return;
+                        }
+                        const nameKey = item.product_name.trim().toLowerCase();
+                        const totalAvail = totalStockByName.get(nameKey) || item.current_stock || 0;
+                        const otherQty = cart
+                            .filter((cItem, cIdx) => cIdx !== index && cItem.product_name.trim().toLowerCase() === nameKey)
+                            .reduce((sum, cItem) => sum + cItem.quantity_sold, 0);
+                        if (otherQty + newQty > totalAvail + 1e-9) {
+                            showCartError(`Only ${totalAvail} ${item.unit} of ${item.product_name} available.`);
+                            return;
+                        }
+
+                        showCartError("");
+                        cart[index].quantity_sold = Math.round(newQty * 10000) / 10000;
+                        const updatedAllocs = allocateFifoForCart();
+                        const rowEntry = updatedAllocs[index];
+                        const rowSub = rowEntry
+                            ? rowEntry.allocations.reduce((s, a) => s + a.subtotal, 0)
+                            : Math.round(Number(item.selling_price) * cart[index].quantity_sold * 100) / 100;
+                        subTd.textContent = `৳${rowSub.toFixed(2)}`;
+
+                        const promoRes = evaluateCartPromotions(updatedAllocs);
+                        updatePromoDisplay(promoRes);
+                        cartItemsInput.value = JSON.stringify(
+                            cart.map((cItem) => ({
+                                product_id: cItem.product_id,
+                                quantity_sold: cItem.quantity_sold,
+                            }))
+                        );
+                        try {
+                            const prev = JSON.parse(localStorage.getItem("gromark_pos_state") || "{}");
+                            prev.cart = cart;
+                            localStorage.setItem("gromark_pos_state", JSON.stringify(prev));
+                        } catch { }
+                    });
+
+                    qtyInput.addEventListener("change", () => {
+                        const raw = qtyInput.value.trim();
+                        const newQty = Number(raw);
+                        if (!raw || !Number.isFinite(newQty) || newQty <= 0 || (!fractionalUnits.has(item.unit) && !Number.isInteger(newQty))) {
+                            qtyInput.value = String(cart[index].quantity_sold);
+                            renderCart();
+                            return;
+                        }
+                        const nameKey = item.product_name.trim().toLowerCase();
+                        const totalAvail = totalStockByName.get(nameKey) || item.current_stock || 0;
+                        const otherQty = cart
+                            .filter((cItem, cIdx) => cIdx !== index && cItem.product_name.trim().toLowerCase() === nameKey)
+                            .reduce((sum, cItem) => sum + cItem.quantity_sold, 0);
+                        if (otherQty + newQty > totalAvail + 1e-9) {
+                            qtyInput.value = String(cart[index].quantity_sold);
+                            renderCart();
+                            return;
+                        }
+                        cart[index].quantity_sold = Math.round(newQty * 10000) / 10000;
+                        showCartError("");
+                        renderCart();
+                    });
+
+                    const actionTd = document.createElement("td");
+                    const removeBtn = document.createElement("button");
+                    removeBtn.type = "button";
+                    removeBtn.className = "btn-delete";
+                    removeBtn.textContent = "Remove";
+                    removeBtn.addEventListener("click", () => {
+                        cart.splice(index, 1);
+                        showCartError("");
+                        renderCart();
+                    });
+                    actionTd.appendChild(removeBtn);
+
+                    tr.appendChild(nameTd);
+                    tr.appendChild(priceTd);
+                    tr.appendChild(qtyTd);
+                    tr.appendChild(subTd);
+                    tr.appendChild(actionTd);
+                    cartBodyEl.appendChild(tr);
+                });
+            }
+
+            const promoRes = evaluateCartPromotions(allocatedCart);
+            updatePromoDisplay(promoRes);
+            cartItemsInput.value = JSON.stringify(
+                cart.map((item) => ({
+                    product_id: item.product_id,
+                    quantity_sold: item.quantity_sold,
+                }))
+            );
+            try {
+                const prev = JSON.parse(localStorage.getItem("gromark_pos_state") || "{}");
+                prev.cart = cart;
+                localStorage.setItem("gromark_pos_state", JSON.stringify(prev));
+            } catch { }
+        }
+
+        function renderList(query) {
+            const q = query.trim().toLowerCase();
+            currentMatches = products.filter((p) => {
+                if (!q) return true;
+                return (
+                    p.product_name.toLowerCase().includes(q) ||
+                    p.category.toLowerCase().includes(q)
+                );
+            });
+
+            listEl.innerHTML = "";
+            activeIndex = -1;
+
+            if (currentMatches.length === 0) {
+                const emptyItem = document.createElement("li");
+                emptyItem.className = "autocomplete-item disabled";
+                emptyItem.textContent = "No matching products";
+                listEl.appendChild(emptyItem);
+                listEl.hidden = false;
+                return;
+            }
+
+            currentMatches.forEach((product) => {
+                const li = document.createElement("li");
+                const isOut = product.current_stock <= 0;
+                li.className = "autocomplete-item" + (isOut ? " disabled" : "");
+
+                const nameSpan = document.createElement("span");
+                nameSpan.textContent = `${product.product_name} [${product.category}]`;
+
+                const metaSpan = document.createElement("span");
+                metaSpan.className = "autocomplete-meta";
+                metaSpan.textContent = `${product.current_stock} ${product.unit} · ৳${Number(product.selling_price).toFixed(2)}`;
+
+                li.appendChild(nameSpan);
+                li.appendChild(metaSpan);
+
+                if (!isOut) {
+                    li.addEventListener("mousedown", (e) => {
+                        e.preventDefault();
+                        selectProduct(product);
+                    });
+                }
+                listEl.appendChild(li);
+            });
+
+            listEl.hidden = false;
+        }
+
+        function updateActiveItem() {
+            const items = listEl.querySelectorAll(".autocomplete-item:not(.disabled)");
+            items.forEach((el, idx) => {
+                el.classList.toggle("active", idx === activeIndex);
+            });
+            if (activeIndex >= 0 && items[activeIndex]) {
+                items[activeIndex].scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        searchInput.addEventListener("input", () => {
+            hiddenIdInput.value = "";
+            quantityInput.removeAttribute("max");
+            if (!searchInput.value.trim()) {
+                closeList();
+                return;
+            }
+            renderList(searchInput.value);
+        });
+
+        searchInput.addEventListener("keydown", (e) => {
+            const selectable = currentMatches.filter((p) => p.current_stock > 0);
+            if (listEl.hidden || selectable.length === 0) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                activeIndex = (activeIndex + 1) % selectable.length;
+                updateActiveItem();
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                activeIndex = (activeIndex - 1 + selectable.length) % selectable.length;
+                updateActiveItem();
+            } else if (e.key === "Enter" && activeIndex >= 0) {
+                e.preventDefault();
+                selectProduct(selectable[activeIndex]);
+            } else if (e.key === "Escape") {
+                closeList();
+            }
+        });
+
+        searchInput.addEventListener("blur", () => {
+            closeList();
+        });
+
+        addToCartBtn.addEventListener("click", () => {
+            const pid = Number(hiddenIdInput.value);
+            const qty = Math.round(Number(quantityInput.value) * 10000) / 10000;
+            const product = productsById.get(pid);
+
+            if (!product) {
+                showCartError("Please select a product from the autocomplete list.");
+                searchInput.focus();
+                return;
+            }
+            if (!Number.isFinite(qty) || qty <= 0) {
+                showCartError("Please enter a valid quantity greater than 0.");
+                quantityInput.focus();
+                return;
+            }
+            if (!fractionalUnits.has(product.unit) && !Number.isInteger(qty)) {
+                showCartError(`Quantity for ${product.product_name} (${product.unit}) must be a whole number.`);
+                quantityInput.focus();
+                return;
+            }
+
+            const nameKey = product.product_name.trim().toLowerCase();
+            const totalAvail = totalStockByName.get(nameKey) || product.current_stock;
+            const cartQtyForName = cart
+                .filter((item) => item.product_name.trim().toLowerCase() === nameKey)
+                .reduce((sum, item) => sum + item.quantity_sold, 0);
+            const totalRequestedForName = Math.round((cartQtyForName + qty) * 10000) / 10000;
+            if (totalRequestedForName > totalAvail + 1e-9) {
+                showCartError(
+                    `Cannot add ${qty} more. Only ${totalAvail} ${product.unit} of ${product.product_name} available across batches.`
+                );
+                return;
+            }
+
+            const existing = cart.find((item) => item.product_id === pid);
+            const newQty = Math.round(((existing ? existing.quantity_sold : 0) + qty) * 10000) / 10000;
+
+            if (existing) {
+                existing.quantity_sold = newQty;
+            } else {
+                cart.push({
+                    product_id: product.id,
+                    product_name: product.product_name,
+                    unit: product.unit,
+                    selling_price: product.selling_price,
+                    quantity_sold: qty,
+                });
+            }
+
+            showCartError("");
+            hiddenIdInput.value = "";
+            searchInput.value = "";
+            quantityInput.value = "1";
+            quantityInput.removeAttribute("max");
+            renderCart();
+            searchInput.focus();
+        });
+
+        form.addEventListener("submit", (e) => {
+            if (cart.length === 0) {
+                e.preventDefault();
+                showCartError("Add at least one product to the cart before recording a sale.");
+                return;
+            }
+            cartItemsInput.value = JSON.stringify(
+                cart.map((item) => ({
+                    product_id: item.product_id,
+                    quantity_sold: item.quantity_sold,
+                }))
+            );
+            try {
+                localStorage.removeItem("gromark_pos_state");
+            } catch { }
+        });
+
+        try {
+            const posSaved = JSON.parse(localStorage.getItem("gromark_pos_state") || "{}");
+            if (Array.isArray(posSaved.cart)) {
+                posSaved.cart.forEach((item) => {
+                    if (productsById.has(item.product_id)) {
+                        cart.push(item);
+                    }
+                });
+            }
+        } catch { }
+
+        renderCart();
+
+        // Customer searchable autocomplete & quick-add
+        const customersList = {{ customers_json | tojson }};
+        const custSearch = document.getElementById("customer_search");
+        const custListEl = document.getElementById("customer_autocomplete_list");
+        const custHiddenId = document.getElementById("sale_customer_id");
+        const custBadge = document.getElementById("customer_balance_badge");
+        const clearCustBtn = document.getElementById("clear-customer-btn");
+        const toggleQuickBtn = document.getElementById("toggle-quick-add-customer");
+        const quickPanel = document.getElementById("quick-add-customer-panel");
+        const quickName = document.getElementById("quick_cust_name");
+        const quickPhone = document.getElementById("quick_cust_phone");
+        const saveQuickBtn = document.getElementById("save-quick-customer-btn");
+        const cancelQuickBtn = document.getElementById("cancel-quick-customer-btn");
+        const quickErr = document.getElementById("quick-cust-error");
+
+        function selectCustomer(c) {
+            if (!c) {
+                custHiddenId.value = "";
+                custSearch.value = "";
+                custBadge.textContent = "Walk-in Customer";
+                custBadge.style.color = "#4b5563";
+                custBadge.style.background = "#f9fafb";
+                clearCustBtn.hidden = true;
+                return;
+            }
+            custHiddenId.value = String(c.id);
+            custSearch.value = c.phone ? `${c.name} (${c.phone})` : c.name;
+            const bal = Number(c.balance || 0);
+            if (bal > 0.005) {
+                custBadge.textContent = `${c.name} — Due: ৳${bal.toFixed(2)}`;
+                custBadge.style.color = "#b91c1c";
+                custBadge.style.background = "#fef2f2";
+            } else if (bal < -0.005) {
+                custBadge.textContent = `${c.name} — Credit: ৳${(-bal).toFixed(2)}`;
+                custBadge.style.color = "#047857";
+                custBadge.style.background = "#ecfdf5";
+            } else {
+                custBadge.textContent = `${c.name} — Settled (৳0.00)`;
+                custBadge.style.color = "#374151";
+                custBadge.style.background = "#f3f4f6";
+            }
+            clearCustBtn.hidden = false;
+            custListEl.hidden = true;
+            custListEl.classList.add("hidden");
+            try {
+                const prev = JSON.parse(localStorage.getItem("gromark_pos_state") || "{}");
+                prev.customer_id = c.id;
+                localStorage.setItem("gromark_pos_state", JSON.stringify(prev));
+            } catch { }
+        }
+
+        let custSearchSeq = 0;
+        let custAbortCtrl = null;
+        let custActiveIndex = -1;
+        let custCurrentMatches = [];
+
+        function closeCustomerList() {
+            custListEl.hidden = true;
+            custListEl.classList.add("hidden");
+            custListEl.innerHTML = "";
+            custActiveIndex = -1;
+            custCurrentMatches = [];
+        }
+
+        function updateCustomerActiveItem() {
+            const items = custListEl.querySelectorAll(".autocomplete-item");
+            items.forEach((el, idx) => {
+                el.classList.toggle("active", idx === custActiveIndex);
+            });
+            if (custActiveIndex >= 0 && items[custActiveIndex]) {
+                items[custActiveIndex].scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        function displayCustomerMatches(matches) {
+            custCurrentMatches = matches;
+            custActiveIndex = -1;
+            custListEl.innerHTML = "";
+            if (matches.length === 0) {
+                const li = document.createElement("li");
+                li.className = "autocomplete-empty";
+                li.textContent = "No matching customers — use '+ Quick Add'";
+                custListEl.appendChild(li);
+                custListEl.hidden = false;
+                custListEl.classList.remove("hidden");
+                return;
+            }
+            matches.slice(0, 20).forEach((c) => {
+                const li = document.createElement("li");
+                li.className = "autocomplete-item";
+                const bal = Number(c.balance || 0);
+                const balLabel = bal > 0.005 ? `Due ৳${bal.toFixed(2)}` : (bal < -0.005 ? `Credit ৳${(-bal).toFixed(2)}` : "৳0.00");
+                const left = document.createElement("span");
+                left.textContent = `${c.name}${c.phone ? ` (${c.phone})` : ""}${c.address ? ` · ${c.address}` : ""}`;
+                const right = document.createElement("span");
+                right.className = "autocomplete-meta";
+                right.textContent = balLabel;
+                li.appendChild(left);
+                li.appendChild(right);
+                li.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    selectCustomer(c);
+                });
+                custListEl.appendChild(li);
+            });
+            custListEl.hidden = false;
+            custListEl.classList.remove("hidden");
+        }
+
+        async function renderCustomerList(query) {
+            const trimmed = (query || "").trim();
+            if (!trimmed) {
+                closeCustomerList();
+                return;
+            }
+            const reqSeq = ++custSearchSeq;
+            if (custAbortCtrl) {
+                try { custAbortCtrl.abort(); } catch { }
+            }
+            custAbortCtrl = new AbortController();
+            try {
+                const res = await fetch(`/api/search_customers?q=${encodeURIComponent(trimmed)}`, {
+                    signal: custAbortCtrl.signal,
+                });
+                if (!res.ok) throw new Error("Search failed");
+                const data = await res.json();
+                if (reqSeq !== custSearchSeq) return;
+                displayCustomerMatches(Array.isArray(data.customers) ? data.customers : []);
+            } catch (err) {
+                if (err && err.name === "AbortError") return;
+                if (reqSeq !== custSearchSeq) return;
+                const q = trimmed.toLowerCase();
+                const fallback = customersList.filter((c) =>
+                    c.name.toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q)
+                );
+                displayCustomerMatches(fallback);
+            }
+        }
+
+        if (custSearch) {
+            custSearch.addEventListener("input", () => {
+                custHiddenId.value = "";
+                if (!custSearch.value.trim()) {
+                    closeCustomerList();
+                    return;
+                }
+                renderCustomerList(custSearch.value);
+            });
+            custSearch.addEventListener("keydown", (e) => {
+                if (custListEl.hidden || custCurrentMatches.length === 0) return;
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    custActiveIndex = (custActiveIndex + 1) % custCurrentMatches.length;
+                    updateCustomerActiveItem();
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    custActiveIndex = (custActiveIndex - 1 + custCurrentMatches.length) % custCurrentMatches.length;
+                    updateCustomerActiveItem();
+                } else if (e.key === "Enter" && custActiveIndex >= 0) {
+                    e.preventDefault();
+                    selectCustomer(custCurrentMatches[custActiveIndex]);
+                } else if (e.key === "Escape") {
+                    closeCustomerList();
+                }
+            });
+            custSearch.addEventListener("blur", closeCustomerList);
+            document.addEventListener("click", (e) => {
+                if (!custSearch.contains(e.target) && !custListEl.contains(e.target)) {
+                    closeCustomerList();
+                }
+            });
+        }
+
+        if (clearCustBtn) {
+            clearCustBtn.addEventListener("click", () => {
+                selectCustomer(null);
+                try {
+                    const prev = JSON.parse(localStorage.getItem("gromark_pos_state") || "{}");
+                    delete prev.customer_id;
+                    localStorage.setItem("gromark_pos_state", JSON.stringify(prev));
+                } catch { }
+            });
+        }
+        try {
+            const posSaved = JSON.parse(localStorage.getItem("gromark_pos_state") || "{}");
+            if (posSaved.customer_id) {
+                const foundCust = customersList.find((c) => String(c.id) === String(posSaved.customer_id));
+                if (foundCust) selectCustomer(foundCust);
+            }
+        } catch { }
+        if (toggleQuickBtn) {
+            toggleQuickBtn.addEventListener("click", () => {
+                quickPanel.hidden = !quickPanel.hidden;
+                if (!quickPanel.hidden) quickName.focus();
+            });
+        }
+        if (cancelQuickBtn) {
+            cancelQuickBtn.addEventListener("click", () => {
+                quickPanel.hidden = true;
+                quickErr.hidden = true;
+            });
+        }
+        if (saveQuickBtn) {
+            saveQuickBtn.addEventListener("click", async () => {
+                const name = (quickName.value || "").trim();
+                const phone = (quickPhone.value || "").trim();
+                if (!name) {
+                    quickErr.textContent = "Customer name is required.";
+                    quickErr.hidden = false;
+                    return;
+                }
+                if (!/^\d{11}$/.test(phone)) {
+                    quickErr.textContent = "Phone number must be exactly 11 numeric digits.";
+                    quickErr.hidden = false;
+                    return;
+                }
+                quickErr.hidden = true;
+                const res = await fetch("{{ url_for('quick_add_customer') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, phone }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    quickErr.textContent = data.error || "Could not create customer.";
+                    quickErr.hidden = false;
+                    return;
+                }
+                customersList.push(data);
+                selectCustomer(data);
+                quickName.value = "";
+                quickPhone.value = "";
+                quickPanel.hidden = true;
+            });
+        }
+        }) ();
+    </script>
+</body>
+
+</html>

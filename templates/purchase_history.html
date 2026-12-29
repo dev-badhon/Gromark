@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase History - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'purchase_history' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-7xl px-6 py-7">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Purchase History (By Supplier)</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Supplier master view with itemized purchases, integrated due payments, and downloadable invoices.</p>
+                </div>
+                <a href="{{ url_for('purchases') }}"
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                    + New Purchase
+                </a>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+            {% if success %}
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+                {{ success }}
+            </div>
+            {% endif %}
+
+            <!-- Summary Cards -->
+            <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Suppliers / Purchases</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ supplier_groups | length }} <span class="text-sm font-medium text-slate-400">({{ purchases | length }} inv)</span></div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Purchase Value</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">৳{{ "%.2f"|format(total_amount_sum) }}</div>
+                </div>
+                <div class="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Total Paid</div>
+                    <div class="mt-1 text-2xl font-extrabold text-emerald-700">৳{{ "%.2f"|format(total_paid_sum) }}</div>
+                </div>
+                <div class="rounded-2xl border border-amber-100 bg-amber-50/50 p-4 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-amber-700">Total Due</div>
+                    <div class="mt-1 text-2xl font-extrabold text-amber-800">৳{{ "%.2f"|format(total_due_sum) }}</div>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <form action="{{ url_for('purchase_history') }}" method="get" class="mb-6 flex flex-wrap items-center gap-2.5">
+                <div class="relative flex-1 min-w-[260px] max-w-lg">
+                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+                    </svg>
+                    <input type="text" id="purchase-history-search" name="q" value="{{ search_query }}"
+                        placeholder="Search by invoice number, supplier, or product batch..." autocomplete="off"
+                        class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm focus:border-emerald-500 focus:outline-none">
+                </div>
+                <button type="submit" class="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900">
+                    Search
+                </button>
+                {% if search_query %}
+                <a href="{{ url_for('purchase_history') }}"
+                    class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                    Clear
+                </a>
+                {% endif %}
+            </form>
+
+            <!-- Grouped by Supplier Master Views -->
+            {% if supplier_groups %}
+            <div class="space-y-6">
+                {% for grp in supplier_groups %}
+                <section class="supplier-master-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <!-- Supplier Summary Card Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-50/90 px-5 py-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h2 class="text-lg font-bold text-slate-900">{{ grp.supplier_name }}</h2>
+                                {% if grp.supplier_balance > 0.005 %}
+                                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                                    Account Due: ৳{{ "%.2f"|format(grp.supplier_balance) }}
+                                </span>
+                                {% else %}
+                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                    Settled (৳0.00)
+                                </span>
+                                {% endif %}
+                            </div>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                {% if grp.supplier_phone %}Phone: {{ grp.supplier_phone }} &middot; {% endif %}
+                                {{ grp.purchase_count }} purchase(s) &middot; Total: ৳{{ "%.2f"|format(grp.total_amount) }} &middot; Paid: ৳{{ "%.2f"|format(grp.total_paid) }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                id="ledger-btn-{{ grp.supplier_id }}"
+                                onclick="toggleSupplierLedger({{ grp.supplier_id }})"
+                                aria-expanded="false"
+                                aria-controls="supplier-detail-{{ grp.supplier_id }}"
+                                class="rounded-xl bg-slate-800 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-900">
+                                Ledger
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Detailed Supplier View (Invoices, Products & Integrated Payment Form) -->
+                    <div id="supplier-detail-{{ grp.supplier_id }}" class="hidden border-t border-slate-200">
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-emerald-50/40 px-5 py-3 border-b border-slate-200">
+                            <a href="{{ url_for('supplier_ledger_view', supplier_id=grp.supplier_id) }}"
+                                class="text-xs font-semibold text-emerald-700 hover:underline">
+                                View Full Account Ledger &rarr;
+                            </a>
+                            {% if grp.supplier_balance > 0.005 %}
+                            <form action="{{ url_for('supplier_payment', supplier_id=grp.supplier_id) }}" method="post"
+                                class="supplier-pay-form flex flex-wrap items-center gap-2"
+                                data-due="{{ '%.2f'|format(grp.supplier_balance) }}">
+                                <input type="hidden" name="next" value="purchase_history">
+                                <input type="number" name="amount" step="0.01" min="0.01" max="{{ '%.2f'|format(grp.supplier_balance) }}"
+                                    placeholder="Pay due (max ৳{{ '%.2f'|format(grp.supplier_balance) }})" required
+                                    class="w-40 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none">
+                                <input type="text" name="reference_no" placeholder="Ref # (optional)"
+                                    class="w-32 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none">
+                                <button type="submit"
+                                    class="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">
+                                    Pay Due
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
+                                Balance Settled — No Due
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse text-left text-sm">
+                                <thead class="border-b border-slate-200 bg-white text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    <tr>
+                                        <th class="px-4 py-2.5">Date</th>
+                                        <th class="px-4 py-2.5">Invoice No.</th>
+                                        <th class="px-4 py-2.5">Products</th>
+                                        <th class="px-4 py-2.5 text-right">Amount</th>
+                                        <th class="px-4 py-2.5">Payment Status</th>
+                                        <th class="px-4 py-2.5 text-right">Invoice</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for p in grp.purchases %}
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">{{ p.purchase_date }}</td>
+                                        <td class="px-4 py-3 font-semibold">
+                                            <a href="{{ url_for('purchase_invoice', purchase_id=p.id) }}" class="text-sky-700 hover:underline">
+                                                {{ p.invoice_no }}
+                                            </a>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="font-semibold text-slate-900">{{ p.product_name }}</div>
+                                            <div class="text-xs text-slate-500">
+                                                Batch: <code>{{ p.batch_number }}</code> &middot; {{ p.purchase_qty }} {{ p.purchase_unit }} (+{{ p.added_stock }} {{ p.selling_unit }})
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 text-right tabular-nums">
+                                            <div class="font-bold text-slate-900">৳{{ "%.2f"|format(p.total_amount) }}</div>
+                                            {% if p.due_amount > 0.005 %}
+                                            <div class="text-[11px] text-rose-600">Due: ৳{{ "%.2f"|format(p.due_amount) }}</div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            {% if p.payment_status == 'Paid' %}
+                                            <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Paid</span>
+                                            {% elif p.payment_status == 'Partial' %}
+                                            <span class="inline-block rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">Partial</span>
+                                            {% else %}
+                                            <span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Due</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <a href="{{ url_for('purchase_invoice', purchase_id=p.id) }}"
+                                                    class="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-sky-700">
+                                                    View
+                                                </a>
+                                                <a href="{{ url_for('purchase_invoice', purchase_id=p.id, download='csv') }}"
+                                                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                                    Download
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500 shadow-sm">
+                {% if search_query %}
+                No purchases match "{{ search_query }}".
+                {% else %}
+                No supplier purchases recorded yet.
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        function toggleSupplierLedger(supplierId) {
+            const detail = document.getElementById(`supplier-detail-${supplierId}`);
+            const btn = document.getElementById(`ledger-btn-${supplierId}`);
+            if (!detail || !btn) return;
+            const isHidden = detail.classList.toggle("hidden");
+            btn.setAttribute("aria-expanded", String(!isHidden));
+            btn.textContent = isHidden ? "Ledger" : "Hide Ledger";
+        }
+
+        document.querySelectorAll("form.supplier-pay-form").forEach((payForm) => {
+            payForm.addEventListener("submit", (e) => {
+                const maxDue = parseFloat(payForm.dataset.due || "0");
+                const amtInput = payForm.querySelector('input[name="amount"]');
+                const amt = parseFloat(amtInput ? amtInput.value : "0");
+                if (maxDue <= 0) {
+                    e.preventDefault();
+                    window.alert("Supplier balance is already settled. No payment is needed.");
+                } else if (!Number.isFinite(amt) || amt <= 0 || amt > maxDue + 0.005) {
+                    e.preventDefault();
+                    window.alert(`Payment amount cannot exceed current due balance (৳${maxDue.toFixed(2)}).`);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

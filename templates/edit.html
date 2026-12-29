@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Product - Grocery Store Inventory</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #f6f8fa;
+            color: #1f2937;
+            margin: 0;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 540px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem 2rem;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 1.4rem;
+            color: #111827;
+        }
+        .field {
+            margin-bottom: 1rem;
+        }
+        .field label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.3rem;
+        }
+        .field input,
+        .field select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background-color: #ffffff;
+        }
+        .actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            margin-top: 1.25rem;
+        }
+        button[type="submit"] {
+            padding: 0.55rem 1.1rem;
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button[type="submit"]:hover {
+            background-color: #1d4ed8;
+        }
+        .btn-cancel {
+            padding: 0.55rem 1rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .btn-cancel:hover {
+            background-color: #d1d5db;
+        }
+        .error {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .currency-input {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .currency-input::before {
+            content: "৳";
+            position: absolute;
+            left: 0.7rem;
+            color: #4b5563;
+            font-weight: 600;
+            pointer-events: none;
+        }
+        .currency-input input {
+            padding-left: 1.7rem;
+        }
+    </style>
+</head>
+<body class="gm-with-sidebar">
+    {% set active_nav = 'products' %}
+    {% include '_sidebar.html' %}
+    <div class="container">
+        <h1>Edit Product #{{ product.id }}</h1>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{{ url_for('edit_product', product_id=product.id) }}" method="post">
+            <div class="field">
+                <label for="product_name">Product Name</label>
+                <input type="text" id="product_name" name="product_name" value="{{ product.product_name }}" pattern=".*\S.*" title="Product name is required" required>
+            </div>
+            <div class="field">
+                <label for="batch_number">Batch Number</label>
+                <input type="text" id="batch_number" name="batch_number" value="{{ product.batch_number }}" pattern=".*\S.*" title="Batch number is required" required>
+            </div>
+            <div class="field">
+                <label for="expiry_date">Expiry Date</label>
+                <input type="date" id="expiry_date" name="expiry_date" value="{{ product.expiry_date or '' }}">
+            </div>
+            <div class="field">
+                <label for="expiry_alert_days">Expiry Alert (Days)</label>
+                <input type="number" id="expiry_alert_days" name="expiry_alert_days" step="1" min="0" value="{{ product.expiry_alert_days }}" required>
+            </div>
+            <div class="field">
+                <label for="category">Category</label>
+                {% set selected_category = product.category %}
+                {% include '_category_selector.html' %}
+            </div>
+            <div class="field">
+                <label for="purchase_price">Purchase Price</label>
+                <div class="currency-input">
+                    <input type="number" id="purchase_price" name="purchase_price" step="0.01" min="0" value="{{ product.purchase_price }}" required>
+                </div>
+            </div>
+            <div class="field">
+                <label for="selling_price">Selling Price</label>
+                <div class="currency-input">
+                    <input type="number" id="selling_price" name="selling_price" step="0.01" min="0" value="{{ product.selling_price }}" required>
+                </div>
+            </div>
+            <div class="field">
+                <label for="current_stock">Current Stock</label>
+                <input type="number" id="current_stock" name="current_stock" step="any" min="0" value="{{ product.current_stock }}" required>
+            </div>
+            <div class="field">
+                <label for="min_stock_threshold">Min Stock Alert</label>
+                <input type="number" id="min_stock_threshold" name="min_stock_threshold" step="any" min="0" value="{{ product.min_stock_threshold }}" required>
+            </div>
+            <div class="field">
+                <label for="unit">Unit</label>
+                <select id="unit" name="unit" required>
+                    {% set unit_values = units | map(attribute=0) | list %}
+                    {% if product.unit not in unit_values %}
+                    <option value="{{ product.unit }}" selected>{{ product.unit }}</option>
+                    {% endif %}
+                    {% for unit_val, unit_label in units %}
+                    <option value="{{ unit_val }}" {% if product.unit == unit_val %}selected{% endif %}>{{ unit_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" name="is_active" value="1" {% if product.is_active %}checked{% endif %} style="width: auto;">
+                    Active (available for sale)
+                </label>
+            </div>
+            <div class="actions">
+                <button type="submit">Save Changes</button>
+                <a href="{{ url_for('index') }}" class="btn-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

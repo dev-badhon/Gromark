@@ -1,0 +1,261 @@
+<style>
+    .gm-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        width: 240px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-y: auto;
+        border-right: 1px solid rgba(255, 255, 255, 0.75);
+        background: rgba(255, 255, 255, 0.72);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        padding: 20px 14px;
+        box-shadow: 0 8px 32px rgba(16, 185, 129, 0.08);
+        box-sizing: border-box;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .gm-sidebar *, .gm-sidebar *::before, .gm-sidebar *::after {
+        box-sizing: border-box;
+    }
+    .gm-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px;
+        margin-bottom: 24px;
+    }
+    .gm-brand-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background-color: #d1fae5;
+        color: #059669;
+        flex-shrink: 0;
+    }
+    .gm-brand-title {
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.2;
+        color: #065f46;
+    }
+    .gm-brand-sub {
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
+    }
+    .gm-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+    }
+    .gm-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 12px;
+        padding: 8px 14px;
+        font-weight: 500;
+        color: #334155;
+        text-decoration: none;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .gm-nav-item:hover {
+        background-color: #ecfdf5;
+        color: #065f46;
+    }
+    .gm-nav-item.gm-active {
+        background-color: #10b981;
+        color: #ffffff;
+        font-weight: 600;
+        padding: 10px 14px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .gm-nav-item.gm-active:hover {
+        background-color: #10b981;
+        color: #ffffff;
+    }
+    .gm-nav-item.gm-disabled {
+        color: #94a3b8;
+        cursor: not-allowed;
+    }
+    .gm-nav-item.gm-disabled:hover {
+        background-color: transparent;
+        color: #94a3b8;
+    }
+    .gm-nav-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: #64748b;
+    }
+    .gm-nav-item.gm-active .gm-nav-icon {
+        color: #ffffff;
+    }
+    .gm-nav-item.gm-disabled .gm-nav-icon {
+        color: #94a3b8;
+    }
+    .gm-divider {
+        margin: 12px 0;
+        border-top: 1px solid #f1f5f9;
+    }
+    .gm-logout-btn {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 12px;
+        border: none;
+        border-radius: 12px;
+        background: transparent;
+        padding: 8px 14px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: #e11d48;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.15s ease;
+    }
+    .gm-logout-btn:hover {
+        background-color: #fff1f2;
+    }
+    .gm-footer-card {
+        margin-top: 16px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+        border: 1px solid #d1fae5;
+        padding: 14px;
+        text-align: center;
+    }
+    .gm-footer-top {
+        font-size: 12px;
+        font-weight: 700;
+        color: #047857;
+    }
+    .gm-footer-bot {
+        font-size: 14px;
+        font-weight: 800;
+        font-style: italic;
+        color: #059669;
+    }
+    body.gm-with-sidebar {
+        padding-left: calc(240px + 2rem);
+    }
+    @media print {
+        .gm-sidebar {
+            display: none !important;
+        }
+        body.gm-with-sidebar {
+            padding-left: 0 !important;
+        }
+    }
+</style>
+
+<aside class="gm-sidebar" aria-label="Primary Sidebar Navigation">
+    <div>
+        <!-- Brand -->
+        <div class="gm-brand">
+            <div class="gm-brand-icon">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6h13M10 21a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="gm-brand-title">Gromark</div>
+                <div class="gm-brand-sub">Grocery Store</div>
+            </div>
+        </div>
+
+        <!-- Static Sidebar Menus -->
+        <nav class="gm-nav">
+            <a href="{{ url_for('dashboard') }}" class="gm-nav-item {% if active_nav == 'dashboard' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10a1 1 0 001 1h5v-6h4v6h5a1 1 0 001-1V10"/></svg>
+                Dashboard
+            </a>
+            <a href="{{ url_for('products') }}" class="gm-nav-item {% if active_nav == 'products' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+                Products
+            </a>
+            <a href="{{ url_for('categories') }}" class="gm-nav-item {% if active_nav == 'categories' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                Categories
+            </a>
+            <a href="{{ url_for('promotions') }}" class="gm-nav-item {% if active_nav == 'promotions' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                Discounts &amp; Promos
+            </a>
+            <a href="{{ url_for('index') }}" class="gm-nav-item {% if active_nav == 'pos' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+                POS / Sales
+            </a>
+            <a href="{{ url_for('sales_history') }}" class="gm-nav-item {% if active_nav == 'sales' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Sales History
+            </a>
+            <a href="{{ url_for('sales_returns') }}" class="gm-nav-item {% if active_nav == 'sales_returns' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                Sales Returns
+            </a>
+            <a href="{{ url_for('purchases') }}" class="gm-nav-item {% if active_nav == 'purchases' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4"/></svg>
+                Purchases
+            </a>
+            <a href="{{ url_for('purchase_history') }}" class="gm-nav-item {% if active_nav == 'purchase_history' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Purchase History
+            </a>
+            <a href="{{ url_for('suppliers') }}" class="gm-nav-item {% if active_nav == 'suppliers' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10"/></svg>
+                Suppliers
+            </a>
+            <a href="{{ url_for('inventory_stock') }}" class="gm-nav-item {% if active_nav == 'inventory' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
+                Inventory / Stock
+            </a>
+            <a href="{{ url_for('stock_adjustment') }}" class="gm-nav-item {% if active_nav == 'stock_adjustment' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                Stock Adjustment
+            </a>
+            <span title="Coming soon" class="gm-nav-item gm-disabled">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                Expenses
+            </span>
+            <a href="{{ url_for('daily_closing') }}" class="gm-nav-item {% if active_nav == 'closing' %}gm-active{% endif %}">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Reports &amp; Closing
+            </a>
+            <span title="Coming soon" class="gm-nav-item gm-disabled">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                Accounts &amp; Payments
+            </span>
+        </nav>
+
+        <div class="gm-divider"></div>
+        <div class="gm-nav">
+            <span title="Coming soon" class="gm-nav-item gm-disabled">
+                <svg class="gm-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                Settings
+            </span>
+            <form action="{{ url_for('logout') }}" method="post">
+                <button type="submit" class="gm-logout-btn">
+                    <svg class="gm-nav-icon" style="color: #e11d48;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"/></svg>
+                    Logout
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="gm-footer-card">
+        <div class="gm-footer-top">Good Food</div>
+        <div class="gm-footer-bot">Better Life</div>
+    </div>
+</aside>
+<script src="{{ url_for('static', filename='js/state_persist.js') }}"></script>

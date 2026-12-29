@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchases &amp; Returns - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'purchases' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-7xl px-6 py-7">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Purchases &amp; Batch Receiving</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Record supplier purchases with unit conversion, weighted
+                        average cost valuation, and debit note returns.</p>
+                </div>
+                <a href="{{ url_for('suppliers') }}"
+                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    Suppliers &amp; Ledgers
+                </a>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+                role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+            {% if success %}
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+                role="status">
+                {{ success }}
+            </div>
+            {% endif %}
+
+            <!-- 1. Purchase Entry Form -->
+            <div class="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900">New Purchase Entry</h2>
+                    <button type="button" id="toggle-quick-supplier"
+                        class="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                        + Quick Add Supplier
+                    </button>
+                </div>
+
+                <!-- Quick Add Supplier Inline -->
+                <div id="quick-supplier-panel"
+                    class="mb-5 hidden rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <input type="text" id="quick_sup_name" placeholder="Supplier Name *"
+                            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <input type="text" id="quick_sup_phone" placeholder="Phone (11 digits) *" inputmode="numeric" minlength="11" maxlength="11" pattern="\d{11}" required title="Enter exactly 11 numeric digits"
+                            oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)"
+                            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <div class="flex gap-2">
+                            <button type="button" id="save-quick-supplier"
+                                class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+                                Save Supplier
+                            </button>
+                            <button type="button" id="cancel-quick-supplier"
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                    <div id="quick-sup-error" class="mt-2 hidden text-xs font-medium text-rose-600"></div>
+                </div>
+
+                <form id="purchase-entry-form" action="{{ url_for('purchases') }}" method="post" class="space-y-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <label for="supplier_id"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Supplier
+                                *</label>
+                            <select id="supplier_id" name="supplier_id" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="" disabled {% if not form_data.get('supplier_id') %}selected{% endif %}>
+                                    Select supplier...</option>
+                                {% for sup in suppliers %}
+                                <option value="{{ sup.id }}" {% if form_data.get('supplier_id')|string==sup.id|string
+                                    %}selected{% endif %}>
+                                    {{ sup.name }} (Due: ৳{{ "%.2f"|format(sup.balance) }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="invoice_no"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Invoice
+                                No. *</label>
+                            <input type="text" id="invoice_no" name="invoice_no"
+                                value="{{ form_data.get('invoice_no', '') }}" placeholder="e.g. PUR-1001" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="purchase_date"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Purchase
+                                Date *</label>
+                            <input type="date" id="purchase_date" name="purchase_date"
+                                value="{{ form_data.get('purchase_date', today_date) }}" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="payment_status"
+                                class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Payment
+                                Status *</label>
+                            <select id="payment_status" name="payment_status" required
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="Paid" {% if form_data.get('payment_status')=='Paid' %}selected{% endif
+                                    %}>Paid</option>
+                                <option value="Due" {% if form_data.get('payment_status', 'Due' )=='Due' %}selected{%
+                                    endif %}>Due</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-4">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Invoice Line Items</h3>
+                                <p class="text-xs text-slate-500">Add one or more products under this invoice with
+                                    independent batch numbers, expiry dates, quantities, and prices.</p>
+                            </div>
+                            <button type="button" id="add-purchase-item-btn"
+                                class="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100">
+                                + Add Item
+                            </button>
+                        </div>
+
+                        {% set initial_items = form_data.get('items') if form_data.get('items') else [form_data] %}
+                        <div id="purchase-items-container" class="space-y-4">
+                            {% for item in initial_items %}
+                            {% set row_cat = item.get('category', '') or (categories[0] if categories else '') %}
+                            <div class="purchase-item-row rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                                <div class="mb-3 flex items-center justify-between">
+                                    <span
+                                        class="item-row-badge rounded-md bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Item
+                                        #{{ loop.index }}</span>
+                                    <button type="button"
+                                        class="remove-purchase-item-btn rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 {{ 'hidden' if initial_items|length == 1 else '' }}">
+                                        Remove
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Product
+                                            Name *</label>
+                                        <div class="gm-prod-combobox">
+                                            <input type="text" name="product_name[]" autocomplete="off"
+                                                value="{{ item.get('product_name', '') }}"
+                                                placeholder="Type to search or add product..." required
+                                                class="item-product-name w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                            <div class="gm-prod-menu" role="listbox" hidden></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Category
+                                            *</label>
+                                        <div class="gm-cat-picker gm-row-cat-picker">
+                                            <input type="hidden" name="category[]" class="item-category-input"
+                                                value="{{ row_cat }}" required>
+                                            <button type="button" class="gm-cat-trigger" aria-haspopup="listbox"
+                                                aria-expanded="false">
+                                                <span class="gm-cat-label">{{ row_cat or 'Select category...' }}</span>
+                                                <svg width="16" height="16" fill="none" stroke="currentColor"
+                                                    stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </button>
+                                            <div class="gm-cat-menu" role="listbox" hidden>
+                                                {% for root in category_tree %}
+                                                <div class="gm-cat-group">
+                                                    <div class="gm-cat-row">
+                                                        {% if root.descendants %}
+                                                        <button type="button" class="gm-cat-expand-btn"
+                                                            aria-expanded="false"
+                                                            aria-label="Toggle {{ root.name }} subcategories">
+                                                            <svg width="12" height="12" fill="none"
+                                                                stroke="currentColor" stroke-width="2.5"
+                                                                viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                                    d="M9 5l7 7-7 7" />
+                                                            </svg>
+                                                        </button>
+                                                        {% else %}
+                                                        <span class="gm-cat-spacer"></span>
+                                                        {% endif %}
+                                                        <button type="button"
+                                                            class="gm-cat-option-btn {{ 'gm-selected' if root.name == row_cat else '' }}"
+                                                            data-value="{{ root.name }}">{{ root.name }}</button>
+                                                    </div>
+                                                    {% if root.descendants %}
+                                                    <div class="gm-cat-children" hidden>
+                                                        {% for child in root.descendants %}
+                                                        <div class="gm-cat-row">
+                                                            <span class="gm-cat-spacer"></span>
+                                                            <button type="button"
+                                                                class="gm-cat-option-btn {{ 'gm-selected' if child.name == row_cat else '' }}"
+                                                                data-value="{{ child.name }}">{{ child.name }}</button>
+                                                        </div>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Batch
+                                            Number *</label>
+                                        <input type="text" name="batch_number[]"
+                                            value="{{ item.get('batch_number', '') }}" placeholder="e.g. B-2026-01"
+                                            required
+                                            class="item-batch-number w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Expiry
+                                            Date *</label>
+                                        <input type="date" name="expiry_date[]"
+                                            value="{{ item.get('expiry_date', '') }}" required
+                                            class="item-expiry-date w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                </div>
+
+                                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Purchase
+                                            Qty *</label>
+                                        <input type="number" name="purchase_qty[]" step="any" min="0.001"
+                                            value="{{ item.get('purchase_qty', '') }}" placeholder="e.g. 5" required
+                                            class="item-purchase-qty w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Purchase
+                                            Unit *</label>
+                                        <select name="purchase_unit[]" required
+                                            class="item-purchase-unit w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                            {% for pu in purchase_units %}
+                                            <option value="{{ pu }}" {% if item.get('purchase_unit', 'Bag' )==pu
+                                                %}selected{% endif %}>{{ pu }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Units
+                                            per Purchase *</label>
+                                        <input type="number" name="conversion_factor[]" step="any" min="0.001"
+                                            value="{{ item.get('conversion_factor', '1') }}" required
+                                            class="item-conversion-factor w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Selling
+                                            Unit *</label>
+                                        <select name="selling_unit[]" required
+                                            class="item-selling-unit w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                            {% for u_val, u_label in selling_units %}
+                                            <option value="{{ u_val }}" {% if item.get('selling_unit')==u_val
+                                                %}selected{% endif %}>{{ u_label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Cost
+                                            / Purchase Unit (৳) *</label>
+                                        <input type="number" name="purchase_unit_cost[]" step="0.01" min="0"
+                                            value="{{ item.get('purchase_unit_cost', '') }}" placeholder="0.00" required
+                                            class="item-purchase-cost w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Selling
+                                            Price / Unit (৳) *</label>
+                                        <input type="number" name="selling_price[]" step="0.01" min="0"
+                                            value="{{ item.get('selling_price', '') }}" placeholder="0.00" required
+                                            class="item-selling-price w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                </div>
+                                <div class="item-calc-preview mt-2 text-xs text-slate-500">
+                                    Enter quantity, conversion factor, and cost to preview added stock &amp; line total.
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-700">
+                        <div id="conversion-preview" class="font-semibold">1 item(s) · Total Invoice Amount: ৳0.00</div>
+                        <button type="submit"
+                            class="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                            Submit Purchase
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2. Purchase Returns / Debit Note Sub-Section -->
+            <div class="mb-8 rounded-2xl border border-rose-100 bg-white p-6 shadow-sm">
+                <h2 class="mb-1 text-base font-bold text-slate-900">Purchase Returns / Debit Note</h2>
+                <p class="mb-4 text-xs text-slate-500">Return damaged, defective, or expired items to a supplier.
+                    Automatically reduces inventory stock and deducts from the supplier's due balance.</p>
+
+                <form id="purchase-return-form" action="{{ url_for('purchase_return') }}" method="post"
+                    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <input type="hidden" id="ret_purchase_id" name="purchase_id" value="">
+                    <div>
+                        <label for="ret_product_search"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Product
+                            Batch *</label>
+                        <div id="ret_batch_combobox" class="gm-prod-combobox">
+                            <input type="hidden" id="ret_product_id" name="product_id" value="" required>
+                            <input type="text" id="ret_product_search" autocomplete="off"
+                                placeholder="Type product or batch to search..."
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <div id="ret_product_menu" class="gm-prod-menu" role="listbox" hidden></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="ret_supplier_id"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Supplier
+                            *</label>
+                        <select id="ret_supplier_id" name="supplier_id" required
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="" disabled selected>Select supplier...</option>
+                            {% for sup in suppliers %}
+                            <option value="{{ sup.id }}">{{ sup.name }} (Due: ৳{{ "%.2f"|format(sup.balance) }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <p id="ret_supplier_hint" class="mt-1 text-[11px] text-emerald-700 hidden"></p>
+                    </div>
+                    <div>
+                        <label for="ret_batch_input"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Batch Number
+                            (Auto-Lookup)</label>
+                        <div id="ret_batch_lookup_combobox" class="gm-prod-combobox">
+                            <input type="text" id="ret_batch_input"
+                                placeholder="Type batch no. (e.g. B-001)..." autocomplete="off"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <div id="ret_batch_menu" class="gm-prod-menu" role="listbox" hidden></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="debit_note_no"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Debit Note
+                            No. *</label>
+                        <input type="text" id="debit_note_no" name="debit_note_no" placeholder="e.g. DN-001" required
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="ret_qty"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Return Qty
+                            (Base Unit) *</label>
+                        <input type="number" id="ret_qty" name="quantity_returned" step="any" min="0.001"
+                            placeholder="e.g. 5" required
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="ret_reason"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Reason
+                            *</label>
+                        <select id="ret_reason" name="reason" required
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                            {% for rr in return_reasons %}
+                            <option value="{{ rr }}">{{ rr }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="return_date"
+                            class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Return
+                            Date</label>
+                        <input type="date" id="return_date" name="return_date" value="{{ today_date }}"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end gap-3">
+                        <input type="text" name="notes" placeholder="Optional debit note remarks..."
+                            class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        <button type="submit"
+                            class="shrink-0 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700">
+                            Issue Debit Note
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Recent Purchases & Returns Tables -->
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                        <h3 class="text-sm font-bold text-slate-900">Recent Purchases</h3>
+                    </div>
+                    {% if purchases %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse text-left text-xs">
+                            <thead
+                                class="border-b border-slate-200 bg-slate-50/70 font-semibold uppercase text-slate-600">
+                                <tr>
+                                    <th class="px-3.5 py-2.5">Invoice</th>
+                                    <th class="px-3.5 py-2.5">Supplier</th>
+                                    <th class="px-3.5 py-2.5">Product &amp; Batch</th>
+                                    <th class="px-3.5 py-2.5 text-right">Stock Added</th>
+                                    <th class="px-3.5 py-2.5 text-right">Total</th>
+                                    <th class="px-3.5 py-2.5">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for p in purchases %}
+                                <tr>
+                                    <td class="px-3.5 py-2.5 font-semibold">{{ p.invoice_no }}<div
+                                            class="text-[11px] text-slate-400">{{ p.purchase_date }}</div>
+                                    </td>
+                                    <td class="px-3.5 py-2.5"><a
+                                            href="{{ url_for('supplier_ledger_view', supplier_id=p.supplier_id) }}"
+                                            class="text-emerald-700 hover:underline">{{ p.supplier_name }}</a></td>
+                                    <td class="px-3.5 py-2.5">{{ p.product_name }} <code>[{{ p.batch_number }}]</code>
+                                    </td>
+                                    <td class="px-3.5 py-2.5 text-right tabular-nums">+{{ p.added_stock }} {{
+                                        p.selling_unit }}</td>
+                                    <td class="px-3.5 py-2.5 text-right font-semibold tabular-nums">৳{{
+                                        "%.2f"|format(p.total_amount) }}</td>
+                                    <td class="px-3.5 py-2.5">
+                                        <span
+                                            class="rounded-full px-2 py-0.5 text-[11px] font-semibold {{ 'bg-emerald-100 text-emerald-700' if p.payment_status == 'Paid' else 'bg-amber-100 text-amber-800' }}">{{
+                                            p.payment_status }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="px-5 py-8 text-center text-xs text-slate-500">No purchases recorded yet.</div>
+                    {% endif %}
+                </div>
+
+                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+                        <h3 class="text-sm font-bold text-slate-900">Purchase Returns / Debit Notes</h3>
+                    </div>
+                    {% if returns %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse text-left text-xs">
+                            <thead
+                                class="border-b border-slate-200 bg-slate-50/70 font-semibold uppercase text-slate-600">
+                                <tr>
+                                    <th class="px-3.5 py-2.5">Debit Note</th>
+                                    <th class="px-3.5 py-2.5">Supplier</th>
+                                    <th class="px-3.5 py-2.5">Product</th>
+                                    <th class="px-3.5 py-2.5 text-right">Qty</th>
+                                    <th class="px-3.5 py-2.5 text-right">Credit</th>
+                                    <th class="px-3.5 py-2.5">Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for r in returns %}
+                                <tr>
+                                    <td class="px-3.5 py-2.5 font-semibold">{{ r.debit_note_no }}<div
+                                            class="text-[11px] text-slate-400">{{ r.return_date }}</div>
+                                    </td>
+                                    <td class="px-3.5 py-2.5"><a
+                                            href="{{ url_for('supplier_ledger_view', supplier_id=r.supplier_id) }}"
+                                            class="text-emerald-700 hover:underline">{{ r.supplier_name }}</a></td>
+                                    <td class="px-3.5 py-2.5">{{ r.product_name }} <code>[{{ r.batch_number }}]</code>
+                                    </td>
+                                    <td class="px-3.5 py-2.5 text-right tabular-nums text-rose-700">-{{
+                                        r.quantity_returned }} {{ r.unit }}</td>
+                                    <td class="px-3.5 py-2.5 text-right font-semibold tabular-nums">৳{{
+                                        "%.2f"|format(r.total_return_amount) }}</td>
+                                    <td class="px-3.5 py-2.5">{{ r.reason }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="px-5 py-8 text-center text-xs text-slate-500">No purchase returns recorded yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    {% include '_category_selector_styles.html' ignore missing %}
+    <style>
+        .gm-cat-picker {
+            position: relative;
+            width: 100%;
+        }
+
+        .gm-cat-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 0.875rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .gm-cat-trigger:focus {
+            outline: none;
+            border-color: #10b981;
+        }
+
+        .gm-cat-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 60;
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            background: #ffffff;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+            padding: 4px;
+        }
+
+        .gm-cat-menu[hidden] {
+            display: none;
+        }
+
+        .gm-cat-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 0.5rem;
+            padding: 2px 4px;
+        }
+
+        .gm-cat-row:hover {
+            background: #ecfdf5;
+        }
+
+        .gm-cat-expand-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.375rem;
+            background: #f8fafc;
+            color: #475569;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .gm-cat-expand-btn:hover {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .gm-cat-expand-btn.gm-expanded svg {
+            transform: rotate(90deg);
+        }
+
+        .gm-cat-spacer {
+            width: 24px;
+            flex-shrink: 0;
+        }
+
+        .gm-cat-option-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            text-align: left;
+            padding: 6px 8px;
+            font-size: 0.85rem;
+            color: #1e293b;
+            cursor: pointer;
+            border-radius: 0.375rem;
+            font-weight: 500;
+        }
+
+        .gm-cat-option-btn.gm-selected {
+            color: #047857;
+            font-weight: 700;
+        }
+
+        .gm-cat-children {
+            padding-left: 20px;
+            border-left: 2px solid #d1fae5;
+            margin-left: 14px;
+            margin-bottom: 4px;
+        }
+
+        .gm-cat-children[hidden] {
+            display: none;
+        }
+
+        .gm-prod-combobox {
+            position: relative;
+            width: 100%;
+        }
+
+        .gm-prod-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 65;
+            max-height: 220px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            background: #ffffff;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+            padding: 4px;
+        }
+
+        .gm-prod-menu[hidden] {
+            display: none;
+        }
+
+        .gm-prod-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            padding: 7px 10px;
+            font-size: 0.85rem;
+            color: #1e293b;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+
+        .gm-prod-option:hover,
+        .gm-prod-option.gm-active {
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .gm-prod-option-cat {
+            font-size: 0.72rem;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 9999px;
+            flex-shrink: 0;
+        }
+    </style>
+    <script>
+        (() => {
+            const itemsContainer = document.getElementById("purchase-items-container");
+            const addItemBtn = document.getElementById("add-purchase-item-btn");
+            const previewEl = document.getElementById("conversion-preview");
+            const productsData = {{ products_json | tojson
+        }};
+        const productMetaByName = {};
+        const uniqueProducts = [];
+        productsData.forEach((p) => {
+            const key = (p.product_name || "").trim().toLowerCase();
+            if (key && !productMetaByName[key]) {
+                productMetaByName[key] = p;
+                uniqueProducts.push(p);
+            }
+        });
+
+        function renderProductSuggestions(inputEl) {
+            const combo = inputEl?.closest(".gm-prod-combobox");
+            const menu = combo?.querySelector(".gm-prod-menu");
+            if (!menu) return;
+            const query = (inputEl.value || "").trim().toLowerCase();
+            if (!query) {
+                menu.innerHTML = "";
+                menu.hidden = true;
+                return;
+            }
+            const matches = uniqueProducts
+                .filter((p) => (p.product_name || "").toLowerCase().includes(query))
+                .slice(0, 12);
+            if (!matches.length) {
+                menu.innerHTML = "";
+                menu.hidden = true;
+                return;
+            }
+            menu.innerHTML = "";
+            matches.forEach((p) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "gm-prod-option";
+                btn.dataset.name = p.product_name;
+                btn.dataset.category = p.category || "";
+                const nameSpan = document.createElement("span");
+                nameSpan.className = "font-medium truncate";
+                nameSpan.textContent = p.product_name;
+                const catSpan = document.createElement("span");
+                catSpan.className = "gm-prod-option-cat";
+                catSpan.textContent = p.category || "";
+                btn.appendChild(nameSpan);
+                if (p.category) btn.appendChild(catSpan);
+                menu.appendChild(btn);
+            });
+            menu.hidden = false;
+        }
+
+        function setRowCategory(row, categoryName) {
+            if (!row || !categoryName) return;
+            const picker = row.querySelector(".gm-row-cat-picker");
+            if (!picker) return;
+            const hiddenInput = picker.querySelector(".item-category-input");
+            const labelEl = picker.querySelector(".gm-cat-label");
+            if (hiddenInput) hiddenInput.value = categoryName;
+            if (labelEl) labelEl.textContent = categoryName;
+            picker.querySelectorAll(".gm-cat-option-btn").forEach((btn) => {
+                const isMatch = (btn.dataset.value || "").trim().toLowerCase() === categoryName.trim().toLowerCase();
+                btn.classList.toggle("gm-selected", isMatch);
+            });
+        }
+
+        function handleProductNameMatch(inputEl) {
+            if (!inputEl || !inputEl.classList.contains("item-product-name")) return;
+            const row = inputEl.closest(".purchase-item-row");
+            const key = (inputEl.value || "").trim().toLowerCase();
+            const meta = productMetaByName[key];
+            if (meta && meta.category) {
+                setRowCategory(row, meta.category);
+            }
+        }
+
+        function updateAllPreviews() {
+            if (!itemsContainer) return;
+            const rows = Array.from(itemsContainer.querySelectorAll(".purchase-item-row"));
+            let grandTotal = 0;
+            rows.forEach((row, idx) => {
+                const badge = row.querySelector(".item-row-badge");
+                if (badge) badge.textContent = `Item #${idx + 1}`;
+                const rmBtn = row.querySelector(".remove-purchase-item-btn");
+                if (rmBtn) rmBtn.classList.toggle("hidden", rows.length <= 1);
+
+                const q = parseFloat(row.querySelector(".item-purchase-qty")?.value) || 0;
+                const c = parseFloat(row.querySelector(".item-conversion-factor")?.value) || 0;
+                const cost = parseFloat(row.querySelector(".item-purchase-cost")?.value) || 0;
+                const unit = row.querySelector(".item-selling-unit")?.value || "unit";
+                const rowPreview = row.querySelector(".item-calc-preview");
+                if (q > 0 && c > 0) {
+                    const added = (q * c).toFixed(2);
+                    const baseCost = (cost / c).toFixed(2);
+                    const lineTotal = q * cost;
+                    grandTotal += lineTotal;
+                    if (rowPreview) {
+                        rowPreview.textContent = `Adds ${added} ${unit} · Base Cost: ৳${baseCost}/${unit} · Line Total: ৳${lineTotal.toFixed(2)}`;
+                    }
+                } else if (rowPreview) {
+                    rowPreview.textContent = "Enter quantity, conversion factor, and cost to preview added stock & line total.";
+                }
+            });
+            if (previewEl) {
+                previewEl.textContent = `${rows.length} item(s) · Total Invoice Amount: ৳${grandTotal.toFixed(2)}`;
+            }
+        }
+
+        if (itemsContainer) {
+            itemsContainer.addEventListener("input", (e) => {
+                if (e.target.classList.contains("item-product-name")) {
+                    renderProductSuggestions(e.target);
+                }
+                handleProductNameMatch(e.target);
+                updateAllPreviews();
+            });
+            itemsContainer.addEventListener("change", (e) => {
+                handleProductNameMatch(e.target);
+                updateAllPreviews();
+            });
+            itemsContainer.addEventListener("keydown", (e) => {
+                if (!e.target.classList.contains("item-product-name")) return;
+                const combo = e.target.closest(".gm-prod-combobox");
+                const menu = combo?.querySelector(".gm-prod-menu");
+                if (!menu || menu.hidden) return;
+                const opts = Array.from(menu.querySelectorAll(".gm-prod-option"));
+                if (!opts.length) return;
+                const activeIdx = opts.findIndex((o) => o.classList.contains("gm-active"));
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    const next = opts[(activeIdx + 1) % opts.length];
+                    opts.forEach((o) => o.classList.remove("gm-active"));
+                    next.classList.add("gm-active");
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const prev = opts[(activeIdx - 1 + opts.length) % opts.length];
+                    opts.forEach((o) => o.classList.remove("gm-active"));
+                    prev.classList.add("gm-active");
+                } else if (e.key === "Enter" && activeIdx >= 0) {
+                    e.preventDefault();
+                    opts[activeIdx].click();
+                } else if (e.key === "Escape") {
+                    menu.hidden = true;
+                }
+            });
+
+            itemsContainer.addEventListener("click", (e) => {
+                const prodOpt = e.target.closest(".gm-prod-option");
+                if (prodOpt) {
+                    e.stopPropagation();
+                    const combo = prodOpt.closest(".gm-prod-combobox");
+                    const inputEl = combo?.querySelector(".item-product-name");
+                    const menu = combo?.querySelector(".gm-prod-menu");
+                    const row = prodOpt.closest(".purchase-item-row");
+                    if (inputEl) inputEl.value = prodOpt.dataset.name || "";
+                    if (prodOpt.dataset.category) {
+                        setRowCategory(row, prodOpt.dataset.category);
+                    }
+                    if (menu) menu.hidden = true;
+                    updateAllPreviews();
+                    return;
+                }
+                const rmBtn = e.target.closest(".remove-purchase-item-btn");
+                if (rmBtn) {
+                    const rows = itemsContainer.querySelectorAll(".purchase-item-row");
+                    if (rows.length > 1) {
+                        rmBtn.closest(".purchase-item-row").remove();
+                        updateAllPreviews();
+                    }
+                    return;
+                }
+
+                const trigger = e.target.closest(".gm-cat-trigger");
+                if (trigger) {
+                    e.stopPropagation();
+                    const picker = trigger.closest(".gm-row-cat-picker");
+                    const menu = picker?.querySelector(".gm-cat-menu");
+                    itemsContainer.querySelectorAll(".gm-row-cat-picker .gm-cat-menu").forEach((m) => {
+                        if (m !== menu) m.hidden = true;
+                    });
+                    if (menu) {
+                        menu.hidden = !menu.hidden;
+                        trigger.setAttribute("aria-expanded", String(!menu.hidden));
+                    }
+                    return;
+                }
+
+                const expandBtn = e.target.closest(".gm-cat-expand-btn");
+                if (expandBtn) {
+                    e.stopPropagation();
+                    const group = expandBtn.closest(".gm-cat-group");
+                    const children = group?.querySelector(".gm-cat-children");
+                    const menu = expandBtn.closest(".gm-cat-menu");
+                    const willExpand = children ? children.hidden : false;
+                    menu?.querySelectorAll(".gm-cat-children").forEach((c) => { c.hidden = true; });
+                    menu?.querySelectorAll(".gm-cat-expand-btn").forEach((b) => {
+                        b.classList.remove("gm-expanded");
+                        b.setAttribute("aria-expanded", "false");
+                    });
+                    if (children && willExpand) {
+                        children.hidden = false;
+                        expandBtn.classList.add("gm-expanded");
+                        expandBtn.setAttribute("aria-expanded", "true");
+                    }
+                    return;
+                }
+
+                const optBtn = e.target.closest(".gm-cat-option-btn");
+                if (optBtn) {
+                    e.stopPropagation();
+                    const picker = optBtn.closest(".gm-row-cat-picker");
+                    const hiddenInput = picker?.querySelector(".item-category-input");
+                    const labelEl = picker?.querySelector(".gm-cat-label");
+                    const menu = picker?.querySelector(".gm-cat-menu");
+                    const trig = picker?.querySelector(".gm-cat-trigger");
+                    const val = optBtn.dataset.value || "";
+                    if (hiddenInput) hiddenInput.value = val;
+                    if (labelEl) labelEl.textContent = val;
+                    picker?.querySelectorAll(".gm-cat-option-btn").forEach((b) => b.classList.remove("gm-selected"));
+                    optBtn.classList.add("gm-selected");
+                    if (menu) menu.hidden = true;
+                    if (trig) trig.setAttribute("aria-expanded", "false");
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!e.target.closest(".gm-row-cat-picker")) {
+                    itemsContainer.querySelectorAll(".gm-row-cat-picker .gm-cat-menu").forEach((m) => {
+                        m.hidden = true;
+                    });
+                }
+                if (!e.target.closest(".gm-prod-combobox")) {
+                    itemsContainer.querySelectorAll(".gm-prod-menu").forEach((m) => {
+                        m.hidden = true;
+                    });
+                }
+            });
+        }
+
+        if (addItemBtn && itemsContainer) {
+            addItemBtn.addEventListener("click", () => {
+                const firstRow = itemsContainer.querySelector(".purchase-item-row");
+                if (!firstRow) return;
+                const clone = firstRow.cloneNode(true);
+                clone.querySelectorAll("input").forEach((inp) => {
+                    if (inp.classList.contains("item-conversion-factor")) {
+                        inp.value = "1";
+                    } else if (!inp.classList.contains("item-category-input")) {
+                        inp.value = "";
+                    }
+                });
+                clone.querySelectorAll(".gm-cat-menu, .gm-prod-menu").forEach((m) => { m.hidden = true; });
+                clone.querySelectorAll(".gm-prod-menu").forEach((m) => { m.innerHTML = ""; });
+                clone.querySelectorAll(".gm-cat-children").forEach((c) => { c.hidden = true; });
+                clone.querySelectorAll(".gm-cat-expand-btn").forEach((b) => {
+                    b.classList.remove("gm-expanded");
+                    b.setAttribute("aria-expanded", "false");
+                });
+                itemsContainer.appendChild(clone);
+                updateAllPreviews();
+            });
+        }
+
+        updateAllPreviews();
+
+        const toggleBtn = document.getElementById("toggle-quick-supplier");
+        const panel = document.getElementById("quick-supplier-panel");
+        const cancelBtn = document.getElementById("cancel-quick-supplier");
+        const saveBtn = document.getElementById("save-quick-supplier");
+        const supName = document.getElementById("quick_sup_name");
+        const supPhone = document.getElementById("quick_sup_phone");
+        const supErr = document.getElementById("quick-sup-error");
+        const supSelect = document.getElementById("supplier_id");
+        const retSupSelect = document.getElementById("ret_supplier_id");
+        const retProdId = document.getElementById("ret_product_id");
+        const retProdSearch = document.getElementById("ret_product_search");
+        const retProdMenu = document.getElementById("ret_product_menu");
+        const retReturnForm = document.getElementById("purchase-return-form");
+        const retBatchInput = document.getElementById("ret_batch_input");
+        const retBatchMenu = document.getElementById("ret_batch_menu");
+        const retPurchaseId = document.getElementById("ret_purchase_id");
+        const retSupHint = document.getElementById("ret_supplier_hint");
+        const batchSupByPid = {{ batch_supplier_by_pid | tojson }};
+        const batchSupByBatch = {{ batch_supplier_by_batch | tojson }};
+        const batchesBySupplier = {{ batches_by_supplier | tojson }};
+        const allPurchasedBatches = Object.values(batchSupByBatch);
+
+        function getSupplierBatches() {
+            if (!retSupSelect || !retSupSelect.value) return [];
+            return batchesBySupplier[String(retSupSelect.value)] || [];
+        }
+
+        function selectReturnBatch(info) {
+            if (!info) return;
+            if (retSupSelect && info.supplier_id) {
+                retSupSelect.value = String(info.supplier_id);
+            }
+            if (retProdId && info.product_id) {
+                retProdId.value = String(info.product_id);
+            }
+            if (retProdSearch) {
+                retProdSearch.value = `${info.product_name} [${info.batch_number}] — ${info.current_stock} ${info.unit} (Cost: ৳${Number(info.purchase_price || 0).toFixed(2)})`;
+            }
+            if (retBatchInput && info.batch_number) {
+                retBatchInput.value = info.batch_number;
+            }
+            if (retPurchaseId && info.purchase_id) {
+                retPurchaseId.value = String(info.purchase_id);
+            }
+            if (retSupHint && info.invoice_no) {
+                retSupHint.textContent = `Selected from Purchase ${info.invoice_no}: ${info.supplier_name}`;
+                retSupHint.classList.remove("hidden");
+            }
+            if (retProdMenu) retProdMenu.hidden = true;
+            if (retBatchMenu) retBatchMenu.hidden = true;
+        }
+
+        function renderReturnBatchMenu(queryText) {
+            if (!retProdMenu) return;
+            const q = (queryText || "").trim().toLowerCase();
+            if (!q) {
+                retProdMenu.innerHTML = "";
+                retProdMenu.hidden = true;
+                return;
+            }
+            const supId = retSupSelect ? retSupSelect.value : "";
+            const list = supId ? getSupplierBatches() : allPurchasedBatches;
+            const filtered = list
+                .filter((b) =>
+                    (b.product_name || "").toLowerCase().includes(q) ||
+                    (b.batch_number || "").toLowerCase().includes(q) ||
+                    (b.invoice_no || "").toLowerCase().includes(q)
+                )
+                .slice(0, 12);
+            retProdMenu.innerHTML = "";
+            if (!filtered.length) {
+                retProdMenu.innerHTML = '<div class="px-3 py-2 text-xs text-slate-500">No matching batches found.</div>';
+                retProdMenu.hidden = false;
+                return;
+            }
+            filtered.forEach((b) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "gm-prod-option";
+                btn.dataset.pid = String(b.product_id);
+                const left = document.createElement("span");
+                left.className = "truncate font-medium";
+                left.textContent = `${b.product_name} [${b.batch_number}]`;
+                const right = document.createElement("span");
+                right.className = "gm-prod-option-cat";
+                right.textContent = `${b.current_stock} ${b.unit} · ৳${Number(b.purchase_price || 0).toFixed(2)}`;
+                btn.appendChild(left);
+                btn.appendChild(right);
+                btn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    selectReturnBatch(b);
+                });
+                retProdMenu.appendChild(btn);
+            });
+            retProdMenu.hidden = false;
+        }
+
+        function renderBatchLookupMenu(queryText) {
+            if (!retBatchMenu) return;
+            const q = (queryText || "").trim().toLowerCase();
+            if (!q) {
+                retBatchMenu.innerHTML = "";
+                retBatchMenu.hidden = true;
+                return;
+            }
+            const sourceList = (retSupSelect && retSupSelect.value) ? getSupplierBatches() : allPurchasedBatches;
+            const filtered = sourceList
+                .filter((b) =>
+                    (b.batch_number || "").toLowerCase().includes(q) ||
+                    (b.product_name || "").toLowerCase().includes(q)
+                )
+                .slice(0, 12);
+            retBatchMenu.innerHTML = "";
+            if (!filtered.length) {
+                retBatchMenu.innerHTML = '<div class="px-3 py-2 text-xs text-slate-500">No matching batch numbers found.</div>';
+                retBatchMenu.hidden = false;
+                return;
+            }
+            filtered.forEach((b) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "gm-prod-option";
+                const left = document.createElement("span");
+                left.className = "truncate font-medium";
+                left.textContent = `${b.batch_number} — ${b.product_name}`;
+                const right = document.createElement("span");
+                right.className = "gm-prod-option-cat";
+                right.textContent = b.supplier_name || "";
+                btn.appendChild(left);
+                btn.appendChild(right);
+                btn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    selectReturnBatch(b);
+                });
+                retBatchMenu.appendChild(btn);
+            });
+            retBatchMenu.hidden = false;
+        }
+
+        function attachMenuKeyNav(inputEl, menuEl) {
+            if (!inputEl || !menuEl) return;
+            inputEl.addEventListener("keydown", (e) => {
+                if (menuEl.hidden) return;
+                const opts = Array.from(menuEl.querySelectorAll(".gm-prod-option"));
+                if (!opts.length) return;
+                const idx = opts.findIndex((o) => o.classList.contains("gm-active"));
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    const next = opts[(idx + 1) % opts.length];
+                    opts.forEach((o) => o.classList.remove("gm-active"));
+                    next.classList.add("gm-active");
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const prev = opts[(idx - 1 + opts.length) % opts.length];
+                    opts.forEach((o) => o.classList.remove("gm-active"));
+                    prev.classList.add("gm-active");
+                } else if (e.key === "Enter" && idx >= 0) {
+                    e.preventDefault();
+                    opts[idx].click();
+                } else if (e.key === "Escape") {
+                    menuEl.hidden = true;
+                }
+            });
+        }
+
+        if (retSupSelect) {
+            retSupSelect.addEventListener("change", () => {
+                if (retProdId) retProdId.value = "";
+                if (retProdSearch) {
+                    retProdSearch.value = "";
+                    const count = getSupplierBatches().length;
+                    retProdSearch.placeholder = count > 0
+                        ? `Search ${count} batch(es) for this supplier...`
+                        : "No purchased batches found for this supplier";
+                }
+                if (retBatchInput) retBatchInput.value = "";
+                if (retPurchaseId) retPurchaseId.value = "";
+                if (retSupHint) {
+                    retSupHint.textContent = "";
+                    retSupHint.classList.add("hidden");
+                }
+                if (retProdMenu) retProdMenu.hidden = true;
+                if (retBatchMenu) retBatchMenu.hidden = true;
+            });
+        }
+
+        if (retProdSearch) {
+            retProdSearch.addEventListener("input", () => {
+                if (retProdId) retProdId.value = "";
+                renderReturnBatchMenu(retProdSearch.value);
+            });
+            attachMenuKeyNav(retProdSearch, retProdMenu);
+        }
+
+        if (retBatchInput) {
+            retBatchInput.addEventListener("input", () => {
+                renderBatchLookupMenu(retBatchInput.value);
+                const bKey = retBatchInput.value.trim().toLowerCase();
+                if (!bKey) {
+                    if (retPurchaseId) retPurchaseId.value = "";
+                    if (retSupHint) {
+                        retSupHint.textContent = "";
+                        retSupHint.classList.add("hidden");
+                    }
+                    return;
+                }
+                const exact = batchSupByBatch[bKey];
+                if (exact) {
+                    selectReturnBatch(exact);
+                }
+            });
+            attachMenuKeyNav(retBatchInput, retBatchMenu);
+        }
+
+        document.addEventListener("click", (e) => {
+            if (retProdMenu && !e.target.closest("#ret_batch_combobox")) {
+                retProdMenu.hidden = true;
+            }
+            if (retBatchMenu && !e.target.closest("#ret_batch_lookup_combobox")) {
+                retBatchMenu.hidden = true;
+            }
+        });
+
+        if (retReturnForm) {
+            retReturnForm.addEventListener("submit", (e) => {
+                if (retProdId && !retProdId.value) {
+                    e.preventDefault();
+                    if (retProdSearch) {
+                        retProdSearch.focus();
+                        renderReturnBatchMenu(retProdSearch.value);
+                    }
+                }
+            });
+        }
+
+        if (toggleBtn) toggleBtn.addEventListener("click", () => panel.classList.toggle("hidden"));
+        if (cancelBtn) cancelBtn.addEventListener("click", () => panel.classList.add("hidden"));
+        if (saveBtn) {
+            saveBtn.addEventListener("click", async () => {
+                const name = (supName.value || "").trim();
+                const phone = (supPhone.value || "").trim();
+                if (!name) {
+                    supErr.textContent = "Supplier name is required.";
+                    supErr.classList.remove("hidden");
+                    return;
+                }
+                if (!/^\d{11}$/.test(phone)) {
+                    supErr.textContent = "Phone number must be exactly 11 numeric digits.";
+                    supErr.classList.remove("hidden");
+                    return;
+                }
+                supErr.classList.add("hidden");
+                const res = await fetch("{{ url_for('quick_add_supplier') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, phone }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    supErr.textContent = data.error || "Could not add supplier.";
+                    supErr.classList.remove("hidden");
+                    return;
+                }
+                const opt1 = new Option(`${data.name} (Due: ৳0.00)`, data.id, true, true);
+                supSelect.add(opt1);
+                if (retSupSelect) retSupSelect.add(new Option(`${data.name} (Due: ৳0.00)`, data.id));
+                supName.value = "";
+                supPhone.value = "";
+                panel.classList.add("hidden");
+            });
+        }
+        }) ();
+    </script>
+</body>
+
+</html>

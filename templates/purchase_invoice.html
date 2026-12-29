@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase Invoice {{ purchase.invoice_no }} - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 py-8 px-4 text-slate-800 antialiased">
+    <div class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Gromark Grocery Store</div>
+                <h1 class="mt-1 text-2xl font-extrabold text-slate-900">Purchase Invoice</h1>
+                <p class="mt-1 text-sm text-slate-500">Supplier: <strong class="text-slate-800">{{ purchase.supplier_name }}</strong></p>
+                {% if purchase.supplier_phone %}<p class="text-xs text-slate-500">Phone: {{ purchase.supplier_phone }}</p>{% endif %}
+                {% if purchase.supplier_address %}<p class="text-xs text-slate-500">Address: {{ purchase.supplier_address }}</p>{% endif %}
+            </div>
+            <div class="text-right">
+                <div class="text-lg font-extrabold text-slate-900">{{ purchase.invoice_no }}</div>
+                <div class="text-xs text-slate-500">Date: {{ purchase.purchase_date }}</div>
+                <span class="mt-2 inline-block rounded-full px-3 py-0.5 text-xs font-bold {{ 'bg-emerald-100 text-emerald-800' if invoice_status == 'Paid' else ('bg-sky-100 text-sky-800' if invoice_status == 'Partial' else 'bg-amber-100 text-amber-800') }}">
+                    {{ invoice_status }}
+                </span>
+            </div>
+        </div>
+
+        <div class="mt-6 overflow-x-auto">
+            <table class="w-full border-collapse text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                    <tr>
+                        <th class="px-3 py-2.5">Product &amp; Batch</th>
+                        <th class="px-3 py-2.5">Expiry</th>
+                        <th class="px-3 py-2.5 text-right">Purchase Qty</th>
+                        <th class="px-3 py-2.5 text-right">Added Stock</th>
+                        <th class="px-3 py-2.5 text-right">Unit Cost</th>
+                        <th class="px-3 py-2.5 text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in invoice_items %}
+                    <tr>
+                        <td class="px-3 py-3">
+                            <div class="font-semibold text-slate-900">{{ item.product_name }}</div>
+                            <code class="text-xs text-slate-500">Batch: {{ item.batch_number }}</code>
+                        </td>
+                        <td class="px-3 py-3 text-xs text-slate-600">{{ item.expiry_date }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ item.purchase_qty }} {{ item.purchase_unit }} (&times;{{ item.conversion_factor }})</td>
+                        <td class="px-3 py-3 text-right tabular-nums font-medium text-emerald-700">+{{ item.added_stock }} {{ item.selling_unit }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">৳{{ "%.2f"|format(item.purchase_unit_cost) }}/{{ item.purchase_unit }}</td>
+                        <td class="px-3 py-3 text-right font-bold tabular-nums">৳{{ "%.2f"|format(item.total_amount) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 flex justify-end border-t border-slate-200 pt-4">
+            <div class="w-64 space-y-1.5 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Total Amount</span>
+                    <span class="font-bold text-slate-900">৳{{ "%.2f"|format(invoice_total) }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Paid Amount</span>
+                    <span class="font-semibold text-emerald-700">৳{{ "%.2f"|format(invoice_paid) }}</span>
+                </div>
+                <div class="flex justify-between border-t border-slate-200 pt-1.5">
+                    <span class="font-semibold text-slate-700">Due Balance</span>
+                    <span class="font-bold {{ 'text-rose-700' if invoice_due > 0.005 else 'text-slate-700' }}">৳{{ "%.2f"|format(invoice_due) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="no-print mt-8 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+            <button type="button" onclick="window.print()"
+                class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                Print / Save PDF
+            </button>
+            <a href="{{ url_for('purchase_invoice', purchase_id=purchase.id, download='csv') }}"
+                class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900">
+                Download CSV
+            </a>
+            <a href="{{ url_for('purchase_history') }}"
+                class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Back to Purchase History
+            </a>
+        </div>
+    </div>
+</body>
+</html>

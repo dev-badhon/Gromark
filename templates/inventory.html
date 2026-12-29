@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory &amp; Stock Monitor - Gromark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fbfdf9] text-slate-800 antialiased">
+    {% set active_nav = 'inventory' %}
+    {% include '_sidebar.html' %}
+
+    <main class="pl-60">
+        <div class="mx-auto max-w-7xl px-6 py-7">
+            <!-- Header -->
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Inventory &amp; Stock Monitor</h1>
+                    <p class="mt-0.5 text-sm text-slate-500">Items requiring immediate attention: out of stock, low stock, and expired or expiring batches.</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <a href="{{ url_for('products') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                        All Products
+                    </a>
+                    <a href="{{ url_for('add_product') }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        Add Batch
+                    </a>
+                </div>
+            </div>
+
+            <!-- Attention Summary Cards -->
+            <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <a href="{{ url_for('inventory_stock', filter='out_of_stock', q=search_query) }}"
+                    class="rounded-2xl border p-4 shadow-sm transition {{ 'border-rose-400 bg-rose-50 ring-2 ring-rose-200' if active_filter == 'out_of_stock' else 'border-rose-100 bg-white hover:border-rose-300' }}">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-rose-600">Out of Stock</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ out_of_stock_count }}</div>
+                    <div class="mt-1 text-xs text-slate-500">Current stock &le; 0</div>
+                </a>
+
+                <a href="{{ url_for('inventory_stock', filter='low_stock', q=search_query) }}"
+                    class="rounded-2xl border p-4 shadow-sm transition {{ 'border-amber-400 bg-amber-50 ring-2 ring-amber-200' if active_filter == 'low_stock' else 'border-amber-100 bg-white hover:border-amber-300' }}">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-amber-700">Low Stock</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ low_stock_count }}</div>
+                    <div class="mt-1 text-xs text-slate-500">Below min threshold</div>
+                </a>
+
+                <a href="{{ url_for('inventory_stock', filter='expired', q=search_query) }}"
+                    class="rounded-2xl border p-4 shadow-sm transition {{ 'border-red-400 bg-red-50 ring-2 ring-red-200' if active_filter == 'expired' else 'border-red-100 bg-white hover:border-red-300' }}">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-red-700">Expired</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ expired_count }}</div>
+                    <div class="mt-1 text-xs text-slate-500">Past expiration date</div>
+                </a>
+
+                <a href="{{ url_for('inventory_stock', filter='expiring_soon', q=search_query) }}"
+                    class="rounded-2xl border p-4 shadow-sm transition {{ 'border-orange-400 bg-orange-50 ring-2 ring-orange-200' if active_filter == 'expiring_soon' else 'border-orange-100 bg-white hover:border-orange-300' }}">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-orange-700">Expiring Soon</div>
+                    <div class="mt-1 text-2xl font-extrabold text-slate-900">{{ expiring_soon_count }}</div>
+                    <div class="mt-1 text-xs text-slate-500">Within alert threshold</div>
+                </a>
+            </div>
+
+            <!-- Filter Tabs & Search -->
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm text-xs font-semibold">
+                    <a href="{{ url_for('inventory_stock', filter='all', q=search_query) }}"
+                        class="rounded-lg px-3 py-1.5 transition {{ 'bg-emerald-600 text-white' if active_filter == 'all' else 'text-slate-600 hover:bg-slate-100' }}">
+                        All Alerts ({{ total_attention_count }})
+                    </a>
+                    <a href="{{ url_for('inventory_stock', filter='out_of_stock', q=search_query) }}"
+                        class="rounded-lg px-3 py-1.5 transition {{ 'bg-rose-600 text-white' if active_filter == 'out_of_stock' else 'text-slate-600 hover:bg-slate-100' }}">
+                        Out of Stock
+                    </a>
+                    <a href="{{ url_for('inventory_stock', filter='low_stock', q=search_query) }}"
+                        class="rounded-lg px-3 py-1.5 transition {{ 'bg-amber-500 text-white' if active_filter == 'low_stock' else 'text-slate-600 hover:bg-slate-100' }}">
+                        Low Stock
+                    </a>
+                    <a href="{{ url_for('inventory_stock', filter='expiring', q=search_query) }}"
+                        class="rounded-lg px-3 py-1.5 transition {{ 'bg-orange-600 text-white' if active_filter in ('expiring', 'expired', 'expiring_soon') else 'text-slate-600 hover:bg-slate-100' }}">
+                        Expired &amp; Expiring
+                    </a>
+                </div>
+
+                <form id="inventory-filter-form" action="{{ url_for('inventory_stock') }}" method="get" autocomplete="off" class="flex items-center gap-2">
+                    <input type="hidden" name="filter" value="{{ active_filter }}">
+                    <div class="relative">
+                        <input type="text" id="inventory_search_input" name="q" value="{{ search_query }}"
+                            placeholder="Filter alerts by product or batch..."
+                            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                            class="w-64 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 shadow-sm focus:border-emerald-500 focus:outline-none">
+                        <ul id="inventory_autocomplete_list"
+                            class="absolute left-0 right-0 top-full z-50 mt-1.5 hidden max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg text-sm">
+                        </ul>
+                    </div>
+                    <button type="submit" class="rounded-xl bg-slate-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-slate-900">
+                        Filter
+                    </button>
+                    {% if search_query %}
+                    <a href="{{ url_for('inventory_stock', filter=active_filter) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                        Clear
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Highlighted Attention Table -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                {% if items %}
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                            <tr>
+                                <th class="px-4 py-3">Product</th>
+                                <th class="px-4 py-3">Batch</th>
+                                <th class="px-4 py-3">Supplier</th>
+                                <th class="px-4 py-3">Category</th>
+                                <th class="px-4 py-3 text-right">Stock / Min</th>
+                                <th class="px-4 py-3 text-right">Stock Valuation</th>
+                                <th class="px-4 py-3">Movement Status</th>
+                                <th class="px-4 py-3">Expiry Status</th>
+                                <th class="px-4 py-3">Attention Required</th>
+                                <th class="px-4 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for item in items %}
+                            <tr class="inventory-row {{ 'bg-rose-50/60 hover:bg-rose-50' if item.is_critical else 'bg-amber-50/50 hover:bg-amber-50/80' }}"
+                                data-search="{{ (item.product_name ~ ' ' ~ (item.batch_number or '') ~ ' ' ~ item.category) | lower }}">
+                                <td class="px-4 py-3.5 font-semibold text-slate-900">{{ item.product_name }}</td>
+                                <td class="px-4 py-3.5">
+                                    <code class="rounded bg-white/80 px-1.5 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">{{ item.batch_number or '—' }}</code>
+                                </td>
+                                <td class="px-4 py-3.5 text-xs font-medium text-slate-700">{{ item.supplier_name or '—' }}</td>
+                                <td class="px-4 py-3.5">
+                                    <span class="inline-block rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">{{ item.category }}</span>
+                                </td>
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap tabular-nums">
+                                    <span class="font-bold {{ 'text-rose-700' if item.is_out_of_stock else ('text-amber-800' if item.is_low_stock else 'text-slate-800') }}">
+                                        {{ item.current_stock }}
+                                    </span>
+                                    <span class="text-slate-400">/</span>
+                                    <span class="text-slate-600">{{ item.min_stock_threshold }} {{ item.unit }}</span>
+                                </td>
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap tabular-nums font-semibold text-slate-900">
+                                    ৳{{ "%.2f"|format(item.stock_valuation) }}
+                                </td>
+                                <td class="px-4 py-3.5 whitespace-nowrap">
+                                    {% if item.movement_status == 'Fast Moving' %}
+                                    <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">Fast Moving</span>
+                                    {% else %}
+                                    <span class="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">Slow Moving</span>
+                                    {% endif %}
+                                    <div class="mt-0.5 text-[11px] text-slate-500">{{ item.sold_30d }} sold / 30d</div>
+                                </td>
+                                <td class="px-4 py-3.5 whitespace-nowrap">
+                                    {% if item.expiry_date %}
+                                        <span class="text-slate-700">{{ item.expiry_date }}</span>
+                                        {% if item.is_expired %}
+                                        <span class="ml-1.5 inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">
+                                            Expired {{ -item.days_remaining }}d ago
+                                        </span>
+                                        {% elif item.is_expiring_soon %}
+                                        <span class="ml-1.5 inline-block rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-bold text-orange-800">
+                                            {% if item.days_remaining == 0 %}Expires Today{% else %}{{ item.days_remaining }}d left{% endif %}
+                                        </span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-slate-400">No expiry</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        {% if item.is_out_of_stock %}
+                                        <span class="inline-flex items-center rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Out of Stock</span>
+                                        {% elif item.is_low_stock %}
+                                        <span class="inline-flex items-center rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white">Low Stock</span>
+                                        {% endif %}
+                                        {% if item.is_expired %}
+                                        <span class="inline-flex items-center rounded-full bg-red-700 px-2.5 py-0.5 text-[11px] font-bold text-white">Expired</span>
+                                        {% elif item.is_expiring_soon %}
+                                        <span class="inline-flex items-center rounded-full bg-orange-500 px-2.5 py-0.5 text-[11px] font-bold text-white">Expiring Soon</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5 text-right">
+                                    <a href="{{ url_for('purchases', product_id=item.id) }}"
+                                        class="inline-block rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-900">
+                                        Restock
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="px-6 py-14 text-center">
+                    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-800">
+                        {% if search_query or active_filter != 'all' %}
+                        No matching alerts found for this filter.
+                        {% else %}
+                        All stock levels and expiry dates are healthy!
+                        {% endif %}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">No items currently require stock or expiration attention.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            const suggestions = {{ product_suggestions | tojson }};
+            const form = document.getElementById("inventory-filter-form");
+            const searchInput = document.getElementById("inventory_search_input");
+            const listEl = document.getElementById("inventory_autocomplete_list");
+            const rows = Array.from(document.querySelectorAll("tr.inventory-row"));
+            let activeIndex = -1;
+            let currentMatches = [];
+
+            function closeList() {
+                if (!listEl) return;
+                listEl.classList.add("hidden");
+                listEl.innerHTML = "";
+                activeIndex = -1;
+            }
+
+            function selectSuggestion(item) {
+                searchInput.value = item.name;
+                closeList();
+                form.submit();
+            }
+
+            function filterTableRows(q) {
+                rows.forEach((row) => {
+                    const hay = row.dataset.search || "";
+                    row.classList.toggle("hidden", Boolean(q) && !hay.includes(q));
+                });
+            }
+
+            function renderSuggestions(query) {
+                const q = query.trim().toLowerCase();
+                filterTableRows(q);
+                if (q.length < 1) {
+                    closeList();
+                    return;
+                }
+                currentMatches = suggestions.filter((s) =>
+                    s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+                );
+                listEl.innerHTML = "";
+                activeIndex = -1;
+
+                if (currentMatches.length === 0) {
+                    const emptyLi = document.createElement("li");
+                    emptyLi.className = "px-3.5 py-2 text-slate-400";
+                    emptyLi.textContent = "No matching products";
+                    listEl.appendChild(emptyLi);
+                    listEl.classList.remove("hidden");
+                    return;
+                }
+
+                currentMatches.slice(0, 20).forEach((item) => {
+                    const li = document.createElement("li");
+                    li.className = "flex cursor-pointer items-center justify-between px-3.5 py-2 hover:bg-emerald-50";
+                    const left = document.createElement("span");
+                    left.className = "font-medium text-slate-800";
+                    left.textContent = item.name;
+                    const right = document.createElement("span");
+                    right.className = "text-xs text-slate-500";
+                    right.textContent = item.category;
+                    li.appendChild(left);
+                    li.appendChild(right);
+                    li.addEventListener("mousedown", (e) => {
+                        e.preventDefault();
+                        selectSuggestion(item);
+                    });
+                    listEl.appendChild(li);
+                });
+                listEl.classList.remove("hidden");
+            }
+
+            if (searchInput && listEl) {
+                searchInput.addEventListener("input", () => {
+                    renderSuggestions(searchInput.value);
+                });
+
+                searchInput.addEventListener("keydown", (e) => {
+                    if (listEl.classList.contains("hidden") || currentMatches.length === 0) return;
+                    if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        activeIndex = (activeIndex + 1) % currentMatches.length;
+                    } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+                    } else if (e.key === "Enter" && activeIndex >= 0) {
+                        e.preventDefault();
+                        selectSuggestion(currentMatches[activeIndex]);
+                    } else if (e.key === "Escape") {
+                        closeList();
+                    }
+                });
+
+                searchInput.addEventListener("blur", closeList);
+            }
+        })();
+    </script>
+</body>
+</html>
